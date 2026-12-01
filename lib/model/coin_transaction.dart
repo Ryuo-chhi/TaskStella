@@ -1,7 +1,7 @@
 import 'package:task_stella/model/transaction_type.dart';
 import 'package:uuid/uuid.dart';
 
-const uuid = Uuid();
+const _uuid = Uuid();
 
 class CoinTransaction {
   final String id;
@@ -17,8 +17,12 @@ class CoinTransaction {
     required this.type,
     required this.sourceId,
     required this.reason,
-    required this.createdAt,
-  }) : id = uuid.v4();
+    DateTime? createdAt,
+  }) : assert(amount != 0, 'Amount cannot be zero'),
+       assert(sourceId.trim().isNotEmpty, 'Source ID cannot be empty'),
+       assert(reason.trim().isNotEmpty, 'Reason cannot be empty'),
+       id = _uuid.v4(),
+       createdAt = createdAt ?? DateTime.now();
 
   // Private constructor: preserves an existing ID
   CoinTransaction._({
@@ -30,7 +34,7 @@ class CoinTransaction {
     required this.createdAt,
   });
 
-  // Create a copy while keep the original ID
+  // Create a copy while keeping the original ID
   CoinTransaction copyWith({
     int? amount,
     TransactionType? type,
