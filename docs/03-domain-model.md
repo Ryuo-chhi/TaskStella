@@ -58,23 +58,23 @@ classDiagram
         +String id
         +String title
         +DateTime createdAt
-        +DateTime? dueDate*
-        +bool isCompleted*
+        +DateTime? get dueDate*
+        +bool get isCompleted*
         +isOverdue(DateTime now) bool
     }
     class Task {
         +Priority priority
         +DateTime? dueDate
         +DateTime? completedAt
-        +bool isCompleted
+        +bool get isCompleted
     }
     class Assignment {
         +String description
         +AssignmentStatus status
         +DateTime dueDate
         +int estimatedMinutes
-        +double progressRatio
-        +bool isCompleted
+        +double get progressRatio
+        +bool get isCompleted
         +statusAt(DateTime now) AssignmentStatus
     }
     class Subtask {
@@ -143,7 +143,7 @@ classDiagram
         +int price
         +String assetPath
         +bool isStarter
-        +ShopItemType type
+        +ShopItemType get type
     }
     class Inventory {
         +String equippedThemeId

@@ -48,15 +48,15 @@ classDiagram
         +String title
         +Priority priority
         +DateTime createdAt
-        +DateTime? dueDate*
-        +bool isCompleted*
-        +bool isOverdue
+        +DateTime? get dueDate*
+        +bool get isCompleted*
+        +bool get isOverdue
     }
 
     class Task {
         +TaskStatus status
         +DateTime? dueDate
-        +bool isCompleted
+        +bool get isCompleted
         +copyWith() Task
     }
 
@@ -92,7 +92,7 @@ classDiagram
         +String title
         +Priority priority
         +DateTime createdAt
-        +bool isCompleted*
+        +bool get isCompleted*
     }
 
     class Assignment {
@@ -100,9 +100,9 @@ classDiagram
         +AssignmentStatus status
         +DateTime dueDate
         +List~Subtask~ subtasks
-        +bool isCompleted
-        +double progressRatio
-        +bool areAllSubtasksComplete
+        +bool get isCompleted
+        +double get progressRatio
+        +bool get areAllSubtasksComplete
         +getStatus(DateTime now) AssignmentStatus
         +copyWith() Assignment
     }
@@ -225,19 +225,19 @@ classDiagram
         +int price
         +String assetPath
         +bool isStarter
-        +ShopItemType type*
+        +ShopItemType get type*
     }
 
     class ThemeItem {
-        +ShopItemType type = theme
+        +ShopItemType get type = theme
     }
 
     class SoundItem {
-        +ShopItemType type = sound
+        +ShopItemType get type = sound
     }
 
     class CompanionItem {
-        +ShopItemType type = companionAvatar
+        +ShopItemType get type = companionAvatar
     }
 
     class Inventory {
@@ -319,7 +319,7 @@ classDiagram
         +Priority priority
         +TaskStatus status
         +DateTime createdAt
-        +DateTime? dueDate*
+        +DateTime? get dueDate*
     }
 
     class Task {
