@@ -71,9 +71,10 @@ classDiagram
         +Priority priority
         +TaskStatus status
         +DateTime createdAt
-        +DateTime? dueDate*
-        +bool isCompleted
-        +bool isOverdue
+        +DateTime? startDate
+        +DateTime? get dueDate*
+        +bool get isCompleted
+        +bool get isOverdue
     }
 
     class Task {
@@ -95,7 +96,7 @@ classDiagram
         +String id
         +String title
         +TaskStatus status
-        +bool isCompleted
+        +bool get isCompleted
         +copyWith() Subtask
     }
 
@@ -190,7 +191,7 @@ classDiagram
 
 | Relationship | Type | Multiplicity | Description |
 |---|---|---|---|
-| **`PlanItem` <\|-- `Task`, `Assignment`** | **Inheritance (`<\|--`)** | `1` to `*` | `PlanItem` is an abstract base providing unified scheduling attributes (`id`, `title`, `priority`, `status`, `createdAt`, `dueDate`, `isCompleted`, `isOverdue`). Subclasses specialize optional vs. mandatory deadlines and subtask decomposition. |
+| **`PlanItem` <\|-- `Task`, `Assignment`** | **Inheritance (`<\|--`)** | `1` to `*` | `PlanItem` is an abstract base providing unified scheduling attributes (`id`, `title`, `priority`, `status`, `createdAt`, `startDate`, `dueDate`, `isCompleted`, `isOverdue`). Subclasses specialize optional vs. mandatory deadlines and subtask decomposition. |
 | **`ShopItem` <\|-- `ThemeItem`, `SoundItem`, `CompanionItem`** | **Inheritance (`<\|--`)** | `1` to `*` | `ShopItem` is an abstract base providing common store catalog properties (`id`, `name`, `price`, `assetPath`, `isStarter`). Subclasses specialize each catalog category type. |
 | **`Assignment` → `Subtask`** | **Composition (`*--`)** | `1` to `*` | An `Assignment` directly owns its `subtasks`. Deleting an assignment cascade-deletes its subtasks. |
 | **`Wallet` → `CoinTransaction`** | **Composition (`*--`)** | `1` to `*` | The wallet directly encapsulates its immutable audit history (`List<CoinTransaction>`). Balance mutations append permanent audit records. |
@@ -212,12 +213,13 @@ Abstract parent representing any schedulable academic or personal item in TaskSt
 | `title` | String | Not empty, not whitespace only |
 | `priority` | Priority (`low`, `medium`, `high`) | Required, default `medium` |
 | `status` | TaskStatus (`todo`, `inProgress`, `done`) | Lifecycle status, default `todo` |
-| `createdAt` | DateTime | Creation timestamp |
+| `createdAt` | DateTime | Auto-set on creation (`DateTime.now()`); immutable on edits, used for stable sorting (especially when `dueDate` is `null`) and audit history |
+| `startDate` | DateTime, optional | Optional planned start date chosen by the user |
 | `dueDate` (getter) | DateTime? | Abstract getter. Optional on `Task`, mandatory on `Assignment` |
 
-**Shared Domain Helpers on `PlanItem`:**
-- `bool get isCompleted => status == TaskStatus.done`
-- `bool get isOverdue => dueDate != null && !isCompleted && DateTime.now().isAfter(dueDate!)`
+**Shared Domain Helpers (Computed Getters on `PlanItem` — not stored fields):**
+- `bool get isCompleted => status == TaskStatus.done` (derived from `status`)
+- `bool get isOverdue => dueDate != null && !isCompleted && DateTime.now().isAfter(dueDate!)` (derived from `dueDate` and `isCompleted`)
 
 ---
 
@@ -265,6 +267,9 @@ Major academic coursework with subtasks and a strict deadline.
 | `id` | String | Unique |
 | `title` | String | Not empty, not whitespace only |
 | `status` | TaskStatus | Lifecycle status (`todo`, `inProgress`, `done`), default `todo` |
+
+**Computed Getter:**
+- `bool get isCompleted => status == TaskStatus.done` (derived from `status`, not a stored field)
 
 ---
 
