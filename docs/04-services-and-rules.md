@@ -47,15 +47,16 @@ classDiagram
         +String id
         +String title
         +Priority priority
-        +TaskStatus status
         +DateTime createdAt
         +DateTime? dueDate*
-        +bool isCompleted
+        +bool isCompleted*
         +bool isOverdue
     }
 
     class Task {
+        +TaskStatus status
         +DateTime? dueDate
+        +bool isCompleted
         +copyWith() Task
     }
 
@@ -90,15 +91,16 @@ classDiagram
         +String id
         +String title
         +Priority priority
-        +TaskStatus status
         +DateTime createdAt
-        +bool isCompleted
+        +bool isCompleted*
     }
 
     class Assignment {
         +String description
+        +AssignmentStatus status
         +DateTime dueDate
         +List~Subtask~ subtasks
+        +bool isCompleted
         +double progressRatio
         +bool areAllSubtasksComplete
         +getStatus(DateTime now) AssignmentStatus
