@@ -6,7 +6,7 @@ TaskStella is built by a team of two. The course checks that each member contrib
 
 | Area     | Member A (Tiek Chhunhour)                              | Member B (Yeat David)                                                        |
 | -------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Models   | Task, Assignment, Subtask (Course deferred to M3)      | FocusSession, Wallet, CoinTransaction, ShopItem, Inventory                   |
+| Models   | PlanItem, Task, Assignment, Subtask (Course deferred to M3) | FocusSession, Wallet, CoinTransaction, ShopItem (ThemeItem, SoundItem, CompanionItem), Inventory |
 | Services | TaskService, AssignmentService                         | FocusService, WalletService, ShopService                                     |
 | Tests    | Tests for A's services (`test/service/`)              | Tests for B's services (`test/service/`)                                     |
 | Screens  | Home, Planner, Add/Edit Task, Assignments, Assignment Detail | Focus Setup, Focus Timer, Session Complete, Shop, Purchase sheet, Collection |
@@ -20,8 +20,8 @@ Both members should still understand the whole app, since the jury can ask anyon
 
 ## Git workflow
 
-- `main` always runs and passes tests.
-- Work on a branch per feature: `feature/task-service`, `feature/shop-screen`.
+- `main` and `development` always run and pass tests (`development` is the shared integration branch before merging into `main`).
+- Work on a branch per feature from `development`: `feature/task-service`, `feat/milestone2-focus-wallet-shop`, `feature/shop-screen`.
 - Small commits with clear messages that describe what changed, for example "Add rewardClaimed flag to prevent double session rewards".
 - Before merging into `main`: `flutter analyze` is clean, `dart format .` is applied, `flutter test` passes.
 - The other member reviews the merge request and reads the code. Reviewing is a good way to prepare for interview questions about the partner's part.

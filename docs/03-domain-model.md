@@ -10,36 +10,29 @@ The domain model is the set of entities the app works with. The course asks for 
 | **Later / Future Scope (Milestone 3)** | Course, Note, ScheduleBlock, UserProfile | Optional future enhancements per `README.md` |
 
 ## Relationships & UML Class Diagram
-
 ```mermaid
 classDiagram
     direction TB
 
-    %% =======================
-    %% ENUMERATIONS
-    %% =======================
+    %% ===== ENUMERATIONS =====
     class Priority {
         <<enumeration>>
         low
         medium
         high
     }
-
-    class TaskStatus {
-        <<enumeration>>
-        todo
-        inProgress
-        done
-    }
-
     class AssignmentStatus {
         <<enumeration>>
         upcoming
-        inProgress
         overdue
         completed
     }
-
+    class IntervalKind {
+        <<enumeration>>
+        focus
+        shortBreak
+        longBreak
+    }
     class SessionStatus {
         <<enumeration>>
         running
@@ -47,13 +40,11 @@ classDiagram
         completed
         cancelled
     }
-
     class TransactionType {
         <<enumeration>>
         focusReward
         purchase
     }
-
     class ShopItemType {
         <<enumeration>>
         theme
@@ -61,135 +52,135 @@ classDiagram
         companionAvatar
     }
 
-    %% =======================
-    %% DOMAIN ENTITIES & ABSTRACT CLASSES
-    %% =======================
+    %% ===== PLANNING =====
     class PlanItem {
         <<abstract>>
         +String id
         +String title
-        +Priority priority
         +DateTime createdAt
-        +DateTime? startDate
-        +DateTime? get dueDate*
-        +bool get isCompleted*
-        +bool get isOverdue
+        +DateTime? dueDate*
+        +bool isCompleted*
+        +isOverdue(DateTime now) bool
     }
-
     class Task {
-        +TaskStatus status
+        +Priority priority
         +DateTime? dueDate
-        +bool get isCompleted
-        +copyWith() Task
+        +DateTime? completedAt
+        +bool isCompleted
     }
-
     class Assignment {
         +String description
         +AssignmentStatus status
         +DateTime dueDate
-        +List~Subtask~ subtasks
-        +bool get isCompleted
+        +int estimatedMinutes
         +double progressRatio
-        +bool areAllSubtasksComplete
-        +getStatus(DateTime now) AssignmentStatus
-        +copyWith() Assignment
+        +bool isCompleted
+        +statusAt(DateTime now) AssignmentStatus
     }
-
     class Subtask {
         +String id
         +String title
-        +TaskStatus status
-        +bool get isCompleted
-        +copyWith() Subtask
+        +bool isDone
+    }
+    class Course {
+        +String id
+        +String name
+        +int colorValue
     }
 
+    %% ===== FOCUS (POMODORO) =====
+    class PomodoroConfig {
+        +int focusMin = 25
+        +int shortBreakMin = 5
+        +int longBreakMin = 15
+        +int focusBeforeLongBreak = 4
+    }
+    class PomodoroCycle {
+        +int completedFocus
+        +next(IntervalKind justFinished) IntervalKind
+    }
     class FocusSession {
         +String id
-        +int sessionIndex
-        +bool isBreak
-        +int plannedMinutes
+        +IntervalKind kind
+        +int plannedSeconds
         +int actualSeconds
+        +int backgroundedSeconds
         +SessionStatus status
-        +bool rewardClaimed
-        +int coinsAwarded
-        +String targetPlanItemId
-        +String soundId
         +DateTime startedAt
-        +DateTime endedAt
-        +bool isCompleted
-        +bool canClaimReward
-        +copyWith() FocusSession
+        +DateTime? endedAt
     }
 
+    %% ===== REWARDS =====
+    class RewardDecision {
+        +int coins
+        +String reason
+    }
+    class RewardPolicy {
+        +int thresholdSeconds = 300
+        +int dailyCap = 200
+        +int maxBackgroundSeconds = 60
+        +evaluate(FocusSession s, int coinsEarnedToday) RewardDecision
+    }
+    class RewardService {
+        +claim(String sessionId) int
+    }
     class Wallet {
-        +int balance
         +List~CoinTransaction~ history
-        +copyWith() Wallet
+        +int balance
     }
-
     class CoinTransaction {
         +String id
         +int amount
         +TransactionType type
         +String sourceId
-        +String reason
         +DateTime createdAt
     }
 
+    %% ===== SHOP =====
     class ShopItem {
-        <<abstract>>
         +String id
         +String name
         +int price
         +String assetPath
         +bool isStarter
-        +ShopItemType type*
+        +ShopItemType type
     }
-
-    class ThemeItem {
-        +ShopItemType type = theme
-    }
-
-    class SoundItem {
-        +ShopItemType type = sound
-    }
-
-    class CompanionItem {
-        +ShopItemType type = companionAvatar
-    }
-
     class Inventory {
-        +Set~String~ ownedItemIds
         +String equippedThemeId
         +String equippedAvatarId
-        +String defaultSoundId
+        +String equippedSoundId
         +isOwned(String itemId) bool
-        +copyWith() Inventory
     }
 
-    %% =======================
-    %% RELATIONSHIPS
-    %% =======================
-    PlanItem <|-- Task : inherits (Inheritance)
-    PlanItem <|-- Assignment : inherits (Inheritance)
-    ShopItem <|-- ThemeItem : inherits (Inheritance)
-    ShopItem <|-- SoundItem : inherits (Inheritance)
-    ShopItem <|-- CompanionItem : inherits (Inheritance)
+    %% ===== STRUCTURAL RELATIONSHIPS =====
+    PlanItem <|-- Task
+    PlanItem <|-- Assignment
+    Assignment "1" *-- "*" Subtask : subtasks
+    Assignment "*" --> "1" Course : belongs to
 
-    Assignment "1" *-- "*" Subtask : owns (Composition)
-    Wallet "1" *-- "*" CoinTransaction : maintains audit trail (Composition)
-    Inventory "1" o-- "*" ShopItem : owns & equips (Aggregation)
-    FocusSession "*" --> "0..1" PlanItem : targets (Association)
+    PomodoroCycle --> PomodoroConfig : uses
+    FocusSession "*" --> "0..1" PlanItem : targets
+    FocusSession "*" --> "0..1" ShopItem : ambient sound
 
-    PlanItem ..> Priority
-    Task ..> TaskStatus
-    Assignment ..> AssignmentStatus
-    Subtask ..> TaskStatus
-    FocusSession ..> SessionStatus
-    CoinTransaction ..> TransactionType
-    ShopItem ..> ShopItemType
+    RewardService ..> RewardPolicy : asks
+    RewardService ..> FocusSession : reads
+    RewardService ..> Wallet : appends transaction
+    RewardPolicy ..> RewardDecision : returns
+
+    Wallet "1" *-- "*" CoinTransaction : ledger
+    CoinTransaction ..> FocusSession : reward source
+    CoinTransaction ..> ShopItem : purchase source
+    Inventory "1" o-- "*" ShopItem : owns
+
+    %% ===== ENUM USAGE =====
+    Task ..> Priority : priority
+    Assignment ..> AssignmentStatus : statusAt()
+    PomodoroCycle ..> IntervalKind : next()
+    FocusSession ..> IntervalKind : kind
+    FocusSession ..> SessionStatus : status
+    CoinTransaction ..> TransactionType : type
+    ShopItem ..> ShopItemType : type
 ```
-
 ### Relationship Breakdown
 
 | Relationship | Type | Multiplicity | Description |

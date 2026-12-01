@@ -443,26 +443,27 @@ classDiagram
 
 ## Coin Rules
 
-| Activity | Coins | Notes |
+| Ended | Formula | Rate |
 |---|---|---|
-| Complete a focus session (25 min) | 25 (1 per focus minute) | Claimed per session once completed (`rewardClaimed` lock). Standard 4-session focus cycle with 25m work intervals. |
-| Break session (5 min) | 0 | 5-minute rest interval following a focus session; does not earn coins. |
-| Finish a focus session early | 1 per 2 full minutes focused, rounded down | e.g., 20 of 25 min = 10 coins; 9 min focused = 4 coins. Under 5 min focused (300s) = 0 coins. Claimed once per session. |
-| Cancel a focus session | 0 | Incomplete session awards zero coins; reward cannot be claimed. |
-| Complete a task | 0 | Tasks do not award coins; task completion is strictly for planner scheduling (no checkbox farming). |
-| Complete an assignment / subtask | 0 | Assignments and subtasks do not award coins (prevents checkbox farming). |
+| Completed (timer hit zero) | `actualSeconds ~/ 60` | 1 coin/min |
+| Cancelled early | `actualSeconds ~/ 120` | 0.5 coin/min |
+| Under 300s, either way | `0` | threshold |
+| Break intervals | `0` | none |
 
-### Early Finish Calculation Examples
-Formula: `actualSeconds ~/ 120` (or `minutesFocused ~/ 2`), with a 5-minute (300s) anti-farming threshold.
+> [!NOTE]
+> - Rewards are claimed once per focus session (`rewardClaimed` lock).
+> - Tasks, assignments, and subtasks award **0 coins** (completion is strictly for planner scheduling; no checkbox farming).
 
-| Focus Time | Calculation | Coins Awarded | Notes |
-|---|---|---|---|
-| **4m 30s** | Under 5 minutes | **0 coins** | **Anti-farming threshold:** sessions under 5 minutes (< 300s) award nothing. |
-| **5 minutes** | `5 ~/ 2 = 2.5` → | **2 coins** | 4 minutes counted (2 × 2 min), 1 minute leftover dropped. |
-| **9 minutes** | `9 ~/ 2 = 4.5` → | **4 coins** | 8 minutes counted (4 × 2 min), 1 minute leftover dropped. |
-| **10 minutes** | `10 ~/ 2 = 5.0` → | **5 coins** | Exactly five 2-minute blocks. |
-| **20 minutes** | `20 ~/ 2 = 10.0` → | **10 coins** | Exactly ten 2-minute blocks. |
-| **25 minutes (Full)** | Full completion | **25 coins** | Completed the planned goal; full rate (1 coin per planned minute) applies. |
+### Calculation Examples
+
+| Focus Time | Ended | Formula | Coins Awarded | Notes |
+|---|---|---|---|---|
+| **4m 30s** (`270s`) | Either way | `0` | **0 coins** | **Anti-farming threshold:** sessions under 300s award nothing. |
+| **5 minutes** (`300s`) | Cancelled early | `300 ~/ 120` | **2 coins** | 4 minutes counted (2 × 2 min), 1 minute leftover dropped. |
+| **9 minutes** (`540s`) | Cancelled early | `540 ~/ 120` | **4 coins** | 8 minutes counted (4 × 2 min), 1 minute leftover dropped. |
+| **10 minutes** (`600s`) | Cancelled early | `600 ~/ 120` | **5 coins** | Exactly five 2-minute blocks. |
+| **20 minutes** (`1200s`) | Cancelled early | `1200 ~/ 120` | **10 coins** | Exactly ten 2-minute blocks. |
+| **25 minutes** (`1500s`) | Completed (timer hit zero) | `1500 ~/ 60` | **25 coins** | Full completion rate (1 coin/min) applies. |
 
 ---
 
@@ -524,8 +525,8 @@ Session State Lifecycle:
 | `pause(id)` | Transitions from `running` to `paused`. Paused time does not count toward focus duration. | Not in `running` state. |
 | `resume(id)` | Transitions from `paused` to `running`. | Not in `paused` state. |
 | `completeSession(id, actualSeconds)` | Transitions to `completed`. Records duration. Sets session eligible for reward claim (`rewardClaimed: false`). Break sessions complete without reward eligibility. | Session already ended. Actual seconds ≤ 0. |
-| `claimReward(sessionId)` **multi-entity** | Verifies session is `completed`, is a focus session (`!isBreak`), and `rewardClaimed == false`. Awards 25 coins for full 25-minute session (1 coin/min). Awards 1 coin per 2 full minutes if finished early (≥ 300s). Awards 0 if < 300s. Calls `WalletService.award(...)` and locks `rewardClaimed = true`. | Session not found. Session not completed. Break session (`isBreak == true`). Reward already claimed (`rewardClaimed == true`). |
-| `cancelSession(id)` | Transitions to `cancelled`. Awards 0 coins; reward cannot be claimed. | Session already ended. |
+| `claimReward(sessionId)` **multi-entity** | Verifies session is ended (`completed` or `cancelled`), is a focus session (`!isBreak`), and `rewardClaimed == false`. Awards `actualSeconds ~/ 60` (1 coin/min) when completed (timer hit zero), `actualSeconds ~/ 120` (0.5 coin/min) when cancelled early, and `0` if `actualSeconds < 300` (either way). Calls `WalletService.award(...)` when coins > 0 and locks `rewardClaimed = true`. | Session not found. Session still active. Break session (`isBreak == true`). Reward already claimed (`rewardClaimed == true`). |
+| `cancelSession(id)` | Transitions to `cancelled`. Awards `actualSeconds ~/ 120` (0.5 coin/min) if `actualSeconds >= 300` and `!isBreak`, or `0` if `< 300s`. | Session already ended. |
 
 ---
 
@@ -563,7 +564,7 @@ Session State Lifecycle:
 | Editing an assignment preserves existing subtasks | `AssignmentService.updateAssignment` preserves subtask list |
 | Deleting an assignment cascade-deletes all subtasks | `AssignmentService.deleteAssignment` (Composition rule) |
 | Focus duration must be positive | `FocusService.startSession`, `FocusSession` constructor assert |
-| Cancelled or < 5 min sessions get 0 coins | `FocusService.cancelSession`, `claimReward` threshold check |
+| Sessions under 300s (completed or cancelled) get 0 coins | `FocusService.claimReward`, `FocusService.cancelSession` threshold check |
 | Not enough coins: rejected with zero state change | `WalletService.spend`, `ShopService.purchase` |
 | Balance can never be negative | `WalletService.spend` balance check + `Wallet` assertion `balance >= 0` |
 | Owned items cannot be bought twice | `ShopService.purchase` checks `!inventory.isOwned(itemId)` |
