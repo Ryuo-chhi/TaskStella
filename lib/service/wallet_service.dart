@@ -18,7 +18,7 @@ class WalletService {
     required TransactionType type,
     required String sourceId,
     required String reason,
-    DateTime? now,
+    DateTime? awardedAt,
   }) {
     _validateInputs(amount: amount, sourceId: sourceId, reason: reason);
     final alreadyAwarded = _wallet.history.any(
@@ -33,7 +33,7 @@ class WalletService {
         type: type,
         sourceId: sourceId,
         reason: reason,
-        createdAt: now,
+        createdAt: awardedAt,
       ),
     );
   }
@@ -42,7 +42,7 @@ class WalletService {
     required int amount,
     required String sourceId,
     required String reason,
-    DateTime? now,
+    DateTime? spentAt,
   }) {
     _validateInputs(amount: amount, sourceId: sourceId, reason: reason);
     if (amount > _wallet.balance) {
@@ -54,7 +54,7 @@ class WalletService {
         type: TransactionType.purchase,
         sourceId: sourceId,
         reason: reason,
-        createdAt: now
+        createdAt: spentAt,
       ),
     );
   }

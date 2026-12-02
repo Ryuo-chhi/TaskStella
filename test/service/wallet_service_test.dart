@@ -19,7 +19,7 @@ void main() {
         type: TransactionType.focusReward,
         sourceId: 'session-1',
         reason: 'Completed 25min focus session',
-        now: fixedNow,
+        awardedAt: fixedNow,
       );
 
       expect(walletService.balance, 25);
@@ -75,7 +75,7 @@ void main() {
         amount: 50,
         sourceId: 'theme-night',
         reason: 'Bought Night Theme',
-        now: fixedNow,
+        spentAt: fixedNow,
       );
 
       expect(walletService.balance, 0);
@@ -106,13 +106,13 @@ void main() {
         type: TransactionType.focusReward,
         sourceId: 'session-1',
         reason: 'Completed focus mode',
-        now: fixedNow,
+        awardedAt: fixedNow,
       );
       walletService.spend(
         amount: 10,
         sourceId: 'sound-rain',
         reason: 'Bought Raining Sound',
-        now: fixedNow.add(const Duration(minutes: 5)),
+        spentAt: fixedNow.add(const Duration(minutes: 5)),
       );
 
       final items = walletService.history();
