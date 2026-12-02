@@ -32,13 +32,19 @@ class Task extends PlanItem {
     this.completedAt,
   });
 
+  /// Returns a copy with updated fields while preserving `id` and `createdAt`.
+  /// Set `clearStartDate`, `clearDueDate`, or `clearCompletedAt` to `true`
+  /// to explicitly reset those nullable fields back to `null`.
   Task copyWith({
     String? title,
     Priority? priority,
     TaskStatus? status,
     DateTime? startDate,
+    bool clearStartDate = false,
     DateTime? dueDate,
+    bool clearDueDate = false,
     DateTime? completedAt,
+    bool clearCompletedAt = false,
   }) {
     return Task._(
       id: id,
@@ -46,9 +52,9 @@ class Task extends PlanItem {
       priority: priority ?? this.priority,
       status: status ?? this.status,
       createdAt: createdAt,
-      startDate: startDate ?? this.startDate,
-      dueDate: dueDate ?? this.dueDate,
-      completedAt: completedAt ?? this.completedAt,
+      startDate: clearStartDate ? null : (startDate ?? this.startDate),
+      dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+      completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
     );
   }
 

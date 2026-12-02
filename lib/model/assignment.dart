@@ -39,15 +39,21 @@ class Assignment extends PlanItem {
     this.courseId,
   });
 
+  /// Returns a copy with updated fields while preserving `id` and `createdAt`.
+  /// Set `clearStartDate`, `clearDescription`, or `clearCourseId` to `true`
+  /// to explicitly reset those nullable fields back to `null`.
   Assignment copyWith({
     String? title,
     Priority? priority,
     AssignmentStatus? status,
     DateTime? startDate,
+    bool clearStartDate = false,
     DateTime? dueDate,
     String? description,
+    bool clearDescription = false,
     List<Subtask>? subtasks,
     String? courseId,
+    bool clearCourseId = false,
   }) {
     return Assignment._(
       id: id,
@@ -55,11 +61,11 @@ class Assignment extends PlanItem {
       priority: priority ?? this.priority,
       status: status ?? this.status,
       createdAt: createdAt,
-      startDate: startDate ?? this.startDate,
+      startDate: clearStartDate ? null : (startDate ?? this.startDate),
       dueDate: dueDate ?? this.dueDate,
-      description: description ?? this.description,
+      description: clearDescription ? null : (description ?? this.description),
       subtasks: subtasks ?? this.subtasks,
-      courseId: courseId ?? this.courseId,
+      courseId: clearCourseId ? null : (courseId ?? this.courseId),
     );
   }
 
