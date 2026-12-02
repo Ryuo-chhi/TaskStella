@@ -10,6 +10,9 @@ The domain model is the set of entities the app works with. The course asks for 
 | **Later / Future Scope (Milestone 3)** | Course, Note, ScheduleBlock, UserProfile | Optional future enhancements per `README.md` |
 
 ## Relationships & UML Class Diagram
+
+> **Reading the Diagram:** Stored fields (including owned lists and reference IDs) are in the **top (fields)** compartment; getters and methods (written with `()`, and `*` for abstract) are in the **bottom (behaviors)** compartment.
+
 ```mermaid
 classDiagram
     direction TB
@@ -21,9 +24,16 @@ classDiagram
         medium
         high
     }
+    class TaskStatus {
+        <<enumeration>>
+        todo
+        inProgress
+        done
+    }
     class AssignmentStatus {
         <<enumeration>>
         upcoming
+        inProgress
         overdue
         completed
     }
@@ -59,33 +69,37 @@ classDiagram
         +String title
         +Priority priority
         +DateTime createdAt
-        +DateTime? get dueDate*
-        +bool get isCompleted*
+        +DateTime? startDate
+        +getDueDate()* DateTime?
+        +isCompleted()* bool
         +isOverdue(DateTime now) bool
     }
     class Task {
+        +TaskStatus status
         +DateTime? dueDate
         +DateTime? completedAt
-        +bool get isCompleted
+        +isCompleted() bool
     }
     class Assignment {
-        +String description
+        +String? description
         +AssignmentStatus status
         +DateTime dueDate
-        +int estimatedMinutes
-        +double get progressRatio
-        +bool get isCompleted
+        +List~Subtask~ subtasks
+        +String? courseId
+        +progressRatio() double
+        +areAllSubtasksComplete() bool
+        +isCompleted() bool
         +statusAt(DateTime now) AssignmentStatus
     }
     class Subtask {
         +String id
         +String title
-        +bool isDone
+        +TaskStatus status
+        +isCompleted() bool
     }
     class Course {
         +String id
         +String name
-        +int colorValue
     }
 
     %% ===== FOCUS (POMODORO) =====
@@ -96,6 +110,7 @@ classDiagram
         +int focusBeforeLongBreak = 4
     }
     class PomodoroCycle {
+        +PomodoroConfig config
         +int completedFocus
         +next(IntervalKind justFinished) IntervalKind
     }
@@ -106,6 +121,8 @@ classDiagram
         +int actualSeconds
         +int backgroundedSeconds
         +SessionStatus status
+        +String? targetPlanItemId
+        +String? soundId
         +DateTime startedAt
         +DateTime? endedAt
     }
@@ -133,19 +150,31 @@ classDiagram
         +int amount
         +TransactionType type
         +String sourceId
+        +String reason
         +DateTime createdAt
     }
 
     %% ===== SHOP =====
     class ShopItem {
+        <<abstract>>
         +String id
         +String name
         +int price
         +String assetPath
         +bool isStarter
-        +ShopItemType get type
+        +getType()* ShopItemType
+    }
+    class ThemeItem {
+        +getType() ShopItemType
+    }
+    class SoundItem {
+        +getType() ShopItemType
+    }
+    class CompanionItem {
+        +getType() ShopItemType
     }
     class Inventory {
+        +Set~String~ ownedItemIds
         +String equippedThemeId
         +String equippedAvatarId
         +String equippedSoundId
@@ -156,7 +185,11 @@ classDiagram
     PlanItem <|-- Task
     PlanItem <|-- Assignment
     Assignment "1" *-- "*" Subtask : subtasks
-    Assignment "*" --> "1" Course : belongs to
+    Assignment "*" --> "0..1" Course : belongs to
+
+    ShopItem <|-- ThemeItem
+    ShopItem <|-- SoundItem
+    ShopItem <|-- CompanionItem
 
     PomodoroCycle --> PomodoroConfig : uses
     FocusSession "*" --> "0..1" PlanItem : targets
@@ -174,12 +207,14 @@ classDiagram
 
     %% ===== ENUM USAGE =====
     PlanItem ..> Priority : priority
-    Assignment ..> AssignmentStatus : statusAt()
+    Task ..> TaskStatus : status
+    Subtask ..> TaskStatus : status
+    Assignment ..> AssignmentStatus : status / statusAt()
     PomodoroCycle ..> IntervalKind : next()
     FocusSession ..> IntervalKind : kind
     FocusSession ..> SessionStatus : status
     CoinTransaction ..> TransactionType : type
-    ShopItem ..> ShopItemType : type
+    ShopItem ..> ShopItemType : getType()
 ```
 ### Relationship Breakdown
 

@@ -10,10 +10,10 @@ abstract class PlanItem {
   PlanItem({
     required this.id,
     required this.title,
-    required this.priority,
-    required this.createdAt,
+    this.priority = Priority.medium,
+    DateTime? createdAt,
     this.startDate,
-  }) {
+  }) : createdAt = createdAt ?? DateTime.now() {
     if (title.trim().isEmpty) {
       throw ArgumentError('Title cannot be empty');
     }
@@ -22,6 +22,9 @@ abstract class PlanItem {
   DateTime? get dueDate;
 
   bool get isCompleted;
-  bool get isOverdue =>
-      dueDate != null && !isCompleted && DateTime.now().isAfter(dueDate!);
+
+  bool isOverdue([DateTime? now]) {
+    final referenceTime = now ?? DateTime.now();
+    return dueDate != null && !isCompleted && referenceTime.isAfter(dueDate!);
+  }
 }

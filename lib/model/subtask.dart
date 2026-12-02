@@ -1,21 +1,33 @@
+import 'package:task_stella/model/task_status.dart';
 import 'package:uuid/uuid.dart';
 
-const uuid = Uuid();
+const _uuid = Uuid();
 
-class SubTask {
+class Subtask {
   final String id;
   final String title;
-  final bool isDone;
+  final TaskStatus status;
 
-  SubTask({required this.title, required this.isDone}) : id = uuid.v4();
+  Subtask({required this.title, this.status = TaskStatus.todo})
+    : id = _uuid.v4() {
+    if (title.trim().isEmpty) {
+      throw ArgumentError('Title cannot be empty');
+    }
+  }
 
-  SubTask._({required this.id, required this.title, required this.isDone});
+  Subtask._({required this.id, required this.title, required this.status}) {
+    if (title.trim().isEmpty) {
+      throw ArgumentError('Title cannot be empty');
+    }
+  }
 
-  SubTask copyWith({String? title, bool? isDone}) {
-    return SubTask._(
+  Subtask copyWith({String? title, TaskStatus? status}) {
+    return Subtask._(
       id: id,
       title: title ?? this.title,
-      isDone: isDone ?? this.isDone,
+      status: status ?? this.status,
     );
   }
+
+  bool get isCompleted => status == TaskStatus.done;
 }
