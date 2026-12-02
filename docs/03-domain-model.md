@@ -57,13 +57,13 @@ classDiagram
         <<abstract>>
         +String id
         +String title
+        +Priority priority
         +DateTime createdAt
         +DateTime? get dueDate*
         +bool get isCompleted*
         +isOverdue(DateTime now) bool
     }
     class Task {
-        +Priority priority
         +DateTime? dueDate
         +DateTime? completedAt
         +bool get isCompleted
@@ -173,7 +173,7 @@ classDiagram
     Inventory "1" o-- "*" ShopItem : owns
 
     %% ===== ENUM USAGE =====
-    Task ..> Priority : priority
+    PlanItem ..> Priority : priority
     Assignment ..> AssignmentStatus : statusAt()
     PomodoroCycle ..> IntervalKind : next()
     FocusSession ..> IntervalKind : kind
