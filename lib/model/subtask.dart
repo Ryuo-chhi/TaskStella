@@ -8,8 +8,7 @@ class Subtask {
   final String title;
   final TaskStatus status;
 
-  Subtask({required this.title, this.status = TaskStatus.todo})
-    : id = _uuid.v4() {
+  Subtask({required this.title}) : id = _uuid.v4(), status = TaskStatus.todo {
     if (title.trim().isEmpty) {
       throw ArgumentError('Title cannot be empty');
     }

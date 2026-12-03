@@ -96,10 +96,21 @@ class TaskService {
   /// Awards 0 coins. Throws if [id] is not found.
   Task completeTask(String id) => setStatus(id, TaskStatus.done);
 
-  /// Resets the [Task] with [id] back to [TaskStatus.todo] and clears `completedAt`.
+
+  /// Reopens the [Task] with [id] as [status] (default [TaskStatus.todo],
+  /// or [TaskStatus.inProgress]) and clears `completedAt`.
   ///
-  /// Throws if [id] is not found.
-  Task uncompleteTask(String id) => setStatus(id, TaskStatus.todo);
+  /// Throws if [id] is not found or if [status] is [TaskStatus.done].
+  Task uncompleteTask(String id, {TaskStatus status = TaskStatus.todo}) {
+    if (status == TaskStatus.done) {
+      throw ArgumentError.value(
+        status,
+        'status',
+        'Cannot uncomplete a task to done',
+      );
+    }
+    return setStatus(id, status);
+  }
 
   /// Returns tasks whose `dueDate` matches [date] (year, month, day).
   ///
@@ -130,7 +141,7 @@ class TaskService {
   int _findIndexById(String id) {
     final index = _tasks.indexWhere((t) => t.id == id);
     if (index == -1) {
-      throw StateError("Task not found: $id");
+      throw ArgumentError.value(id, 'id', 'Task not found');
     }
     return index;
   }

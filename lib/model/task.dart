@@ -14,12 +14,11 @@ class Task extends PlanItem {
   Task({
     required super.title,
     super.priority = Priority.medium,
-    this.status = TaskStatus.todo,
-    super.createdAt,
     super.startDate,
     this.dueDate,
-    this.completedAt,
-  }) : super(id: _uuid.v4());
+    this.status = TaskStatus.todo,
+  }) : completedAt = status == TaskStatus.done ? DateTime.now() : null,
+       super(id: _uuid.v4());
 
   Task._({
     required super.id,

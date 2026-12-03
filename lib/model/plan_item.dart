@@ -15,7 +15,7 @@ abstract class PlanItem {
     this.startDate,
   }) : createdAt = createdAt ?? DateTime.now() {
     if (title.trim().isEmpty) {
-      throw ArgumentError('Title cannot be empty');
+      throw ArgumentError('Title cannot be empty!');
     }
   }
 

@@ -17,13 +17,12 @@ class Assignment extends PlanItem {
   Assignment({
     required super.title,
     super.priority = Priority.medium,
-    this.status = AssignmentStatus.upcoming,
-    super.createdAt,
     super.startDate,
     required this.dueDate,
     this.description,
-    this.subtasks = const [],
     this.courseId,
+    this.status = AssignmentStatus.upcoming,
+    this.subtasks = const [],
   }) : super(id: _uuid.v4());
 
   Assignment._({
