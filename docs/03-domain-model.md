@@ -37,7 +37,7 @@ classDiagram
         overdue
         completed
     }
-    class IntervalKind {
+    class SessionType {
         <<enumeration>>
         focus
         shortBreak
@@ -112,19 +112,22 @@ classDiagram
     class PomodoroCycle {
         +PomodoroConfig config
         +int completedFocus
-        +next(IntervalKind justFinished) IntervalKind
+        +next(SessionType justFinished) SessionType
     }
     class FocusSession {
         +String id
-        +IntervalKind kind
+        +SessionType type
         +int plannedSeconds
         +int actualSeconds
-        +int backgroundedSeconds
         +SessionStatus status
+        +int coinsAwarded
+        +bool isRewardClaimed
         +String? targetPlanItemId
         +String? soundId
         +DateTime startedAt
         +DateTime? endedAt
+        +isBreak() bool
+        +isEnded() bool
     }
 
     %% ===== REWARDS =====
@@ -210,8 +213,8 @@ classDiagram
     Task ..> TaskStatus : status
     Subtask ..> TaskStatus : status
     Assignment ..> AssignmentStatus : status / statusAt()
-    PomodoroCycle ..> IntervalKind : next()
-    FocusSession ..> IntervalKind : kind
+    PomodoroCycle ..> SessionType : next()
+    FocusSession ..> SessionType : type
     FocusSession ..> SessionStatus : status
     CoinTransaction ..> TransactionType : type
     ShopItem ..> ShopItemType : getType()
@@ -314,18 +317,21 @@ Major academic coursework with subtasks and a strict deadline.
 
 | Field | Type | Rule |
 |---|---|---|
-| `id` | String | Unique |
-| `sessionIndex` | int | Cycle index (e.g., 1 to 4 in a 4-session focus cycle) |
-| `isBreak` | bool | Default `false`. `true` for 5-minute break session, `false` for 25-minute focus session |
-| `plannedMinutes` | int | Greater than 0 (default: 25 for focus, 5 for break) |
-| `actualSeconds` | int | Time actually focused, pauses excluded |
-| `status` | SessionStatus (`running`, `paused`, `completed`, `cancelled`) | See state diagram in [04-services-and-rules.md](04-services-and-rules.md#3-focusservice) |
-| `rewardClaimed` | bool | Default `false`. Set to `true` when user claims coin reward upon completion; prevents duplicate claims. Break sessions cannot claim rewards |
-| `targetPlanItemId` | String, optional | Polymorphic reference to any target `PlanItem` (`Task` or `Assignment`) the student focused on |
-| `soundId` | String, optional | Must reference an owned sound |
-| `startedAt` | DateTime | Timestamp when session started |
+| `id` | String | Unique, auto-generated UUID (`_uuid.v4()`), preserved on `copyWith` |
+| `type` | SessionType (`focus`, `shortBreak`, `longBreak`) | Default `SessionType.focus` |
+| `plannedSeconds` | int | Must be `> 0` (e.g., `1500` for 25-min focus, `300` for 5-min short break) |
+| `actualSeconds` | int | Default `0`, must be `>= 0`; pauses excluded |
+| `status` | SessionStatus (`running`, `paused`, `completed`, `cancelled`) | Default `SessionStatus.running`; see state diagram in [04-services-and-rules.md](04-services-and-rules.md#3-focusservice-author-yeat-david) |
+| `coinsAwarded` | int | Default `0`, must be `>= 0` |
+| `isRewardClaimed` | bool | Default `false`. Locked to `true` once claimed via `FocusService.claimReward`; prevents duplicate claims |
+| `targetPlanItemId` | String, optional | Polymorphic reference to any target `PlanItem` (`Task` or `Assignment`) |
+| `soundId` | String, optional | Must reference an owned `SoundItem` (validated via `ShopService.isOwned`) |
+| `startedAt` | DateTime | Timestamp when session started (defaults to `DateTime.now()`) |
 | `endedAt` | DateTime, optional | Timestamp when session completed or cancelled |
-| `coinsAwarded` | int | 0 until reward claimed |
+
+**Computed Getters (not stored fields):**
+- `bool get isBreak => type != SessionType.focus`
+- `bool get isEnded => status == SessionStatus.completed || status == SessionStatus.cancelled`
 
 ---
 
@@ -333,35 +339,35 @@ Major academic coursework with subtasks and a strict deadline.
 
 | Wallet Field | Type | Rule |
 |---|---|---|
-| `balance` | int | Mathematically guaranteed ≥ 0 |
-| `history` | List of CoinTransaction | Immutable transaction audit trail |
+| `balance` | int | Default `0`, mathematically guaranteed `>= 0` via constructor assert |
+| `history` | List of CoinTransaction | Immutable audit trail wrapped with `List.unmodifiable(...)` |
 
 | CoinTransaction Field | Type | Rule |
 |---|---|---|
-| `id` | String | Unique |
-| `amount` | int | Positive for earning, negative for spending |
+| `id` | String | Unique, auto-generated UUID (`_uuid.v4()`), preserved on `copyWith` |
+| `amount` | int | Non-zero (`assert(amount != 0)`); positive for earning, negative for spending |
 | `type` | TransactionType (`focusReward`, `purchase`) | Category of transaction |
-| `sourceId` | String | ID of session or shop item |
-| `reason` | String | Human-readable audit description |
-| `createdAt` | DateTime | Timestamp of transaction |
+| `sourceId` | String | Non-empty ID of session or shop item |
+| `reason` | String | Non-empty human-readable audit description |
+| `createdAt` | DateTime | Timestamp of transaction (defaults to `DateTime.now()`) |
 
 ---
 
 ### ShopItem (Abstract Base - US-04) & Subclasses
 
-Abstract base for all items available in the reward shop. Subclasses cleanly specialize each item type:
-- **`ThemeItem extends ShopItem`**: Visual background themes (`type = ShopItemType.theme`)
-- **`SoundItem extends ShopItem`**: Ambient audio soundscapes (`type = ShopItemType.sound`)
-- **`CompanionItem extends ShopItem`**: Companion mascot avatar customizations (`type = ShopItemType.companionAvatar`)
+Abstract base for all items available in the reward shop. Each concrete subclass lives in its own file under `lib/model/` and specializes its category type:
+- **`ThemeItem extends ShopItem`** (`theme_item.dart`): Visual background themes (`type = ShopItemType.theme`)
+- **`SoundItem extends ShopItem`** (`sound_item.dart`): Ambient audio soundscapes (`type = ShopItemType.sound`)
+- **`CompanionItem extends ShopItem`** (`companion_item.dart`): Companion mascot avatar customizations (`type = ShopItemType.companionAvatar`)
 
 | Field | Type | Rule |
 |---|---|---|
-| `id` | String | Unique catalog item ID |
-| `name` | String | Not empty |
+| `id` | String | Unique, auto-generated UUID (`_uuid.v4()`) |
+| `name` | String | Not empty, not whitespace only |
 | `type` (getter) | ShopItemType (`theme`, `sound`, `companionAvatar`) | Abstract getter overridden by concrete subclass |
-| `price` | int | ≥ 0 |
-| `assetPath` | String | Bundled asset path |
-| `isStarter` | bool | Starter items are free and always owned |
+| `price` | int | Must be `>= 0` |
+| `assetPath` | String | Non-empty bundled asset path |
+| `isStarter` | bool | Default `false`; starter items are free and always owned |
 
 ---
 
@@ -369,10 +375,13 @@ Abstract base for all items available in the reward shop. Subclasses cleanly spe
 
 | Field | Type | Rule |
 |---|---|---|
-| `ownedItemIds` | Set of String | IDs of unlocked items; includes starter items |
-| `equippedThemeId` | String | ID of currently active theme |
-| `equippedAvatarId` | String | ID of currently active companion avatar |
-| `defaultSoundId` | String | ID of currently active background sound |
+| `ownedItemIds` | Set of String | Unmodifiable set (`Set.unmodifiable(...)`) of unlocked item IDs |
+| `equippedThemeId` | String | Default `''`; ID of currently active theme |
+| `equippedAvatarId` | String | Default `''`; ID of currently active companion avatar |
+| `equippedSoundId` | String | Default `''`; ID of currently active background sound |
+
+**Helper:**
+- `bool isOwned(String itemId) => ownedItemIds.contains(itemId)` (combined with `item.isStarter` inside `ShopService.isOwned`)
 
 ---
 
