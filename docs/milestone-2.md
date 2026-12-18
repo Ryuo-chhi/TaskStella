@@ -105,7 +105,7 @@ TaskStella Domain Model
 ### 2.5 Entity Specifications & Key Methods
 
 #### A. `Task` (Author: Tiek Chhunhour)
-- **Attributes:** `id: String`, `title: String`, `priority: Priority` (default: `medium`), `dueDate: DateTime?`, `status: TaskStatus` (default: `todo`), `createdAt: DateTime`.
+- **Attributes:** `id: String`, `title: String`, `priority: Priority` (default: `medium`), `startDate: DateTime?`, `dueDate: DateTime?`, `status: TaskStatus` (default: `todo`), `createdAt: DateTime`.
 - **Key Methods:**
   - `Task({...})` with assertion: `assert(title.trim().isNotEmpty, 'Task title cannot be empty')`
   - `Task copyWith({...})` for immutable state updates
@@ -113,7 +113,7 @@ TaskStella Domain Model
   - `bool get isOverdue => dueDate != null && !isCompleted && DateTime.now().isAfter(dueDate!)`
 
 #### B. `Assignment` (Author: Tiek Chhunhour)
-- **Attributes:** `id: String`, `title: String`, `description: String?`, `dueDate: DateTime`, `priority: Priority` (default: `medium`), `status: TaskStatus` (default: `todo`), `subtasks: List<Subtask>` (default: `[]`), `createdAt: DateTime`.
+- **Attributes:** `id: String`, `title: String`, `description: String?`, `startDate: DateTime?`, `dueDate: DateTime`, `priority: Priority` (default: `medium`), `status: TaskStatus` (default: `todo`), `subtasks: List<Subtask>` (default: `[]`), `createdAt: DateTime`.
 - **Key Methods:**
   - `Assignment({...})` with assertion: `assert(title.trim().isNotEmpty, 'Assignment title cannot be empty')`
   - `Assignment copyWith({...})`

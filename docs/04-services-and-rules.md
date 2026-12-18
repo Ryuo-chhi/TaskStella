@@ -10,9 +10,9 @@ Every operation below lists its rules and its invalid cases. Each row maps direc
 |---|---|---|---|---|
 | **TaskService** | Tasks | Direct in-memory `List<Task>` *(Repository optional)* | None | Tiek Chhunhour |
 | **AssignmentService** | Assignments, Subtasks | Direct in-memory `List<Assignment>` *(Repository optional)* | None | Tiek Chhunhour |
-| **FocusService** | Focus sessions | Direct in-memory `List<FocusSession>` *(Repository optional)* | WalletService, Inventory | Yeat David |
-| **WalletService** | Balance and coin history | Direct in-memory `Wallet` + `List<CoinTransaction>` | None | Yeat David |
-| **ShopService** | Purchases and equipping | In-memory catalog + user `Inventory` | WalletService | Yeat David |
+| **FocusService** | Focus sessions | Direct in-memory `List<FocusSession>` *(Repository optional)* | WalletService, ShopService | Yeat David |
+| **WalletService** | Balance and coin history | Direct in-memory `Wallet` (immutable `history`) | None | Yeat David |
+| **ShopService** | Purchases and equipping | Unmodifiable catalog + user `Inventory` | WalletService | Yeat David |
 
 *WalletService is the only class allowed to change the coin balance. Other services invoke its methods to award or spend coins.*
 
@@ -47,15 +47,16 @@ classDiagram
         +String id
         +String title
         +Priority priority
-        +TaskStatus status
         +DateTime createdAt
-        +DateTime? dueDate*
-        +bool isCompleted
-        +bool isOverdue
+        +DateTime? get dueDate*
+        +bool get isCompleted*
+        +bool get isOverdue
     }
 
     class Task {
+        +TaskStatus status
         +DateTime? dueDate
+        +bool get isCompleted
         +copyWith() Task
     }
 
@@ -90,17 +91,18 @@ classDiagram
         +String id
         +String title
         +Priority priority
-        +TaskStatus status
         +DateTime createdAt
-        +bool isCompleted
+        +bool get isCompleted*
     }
 
     class Assignment {
         +String description
+        +AssignmentStatus status
         +DateTime dueDate
         +List~Subtask~ subtasks
-        +double progressRatio
-        +bool areAllSubtasksComplete
+        +bool get isCompleted
+        +double get progressRatio
+        +bool get areAllSubtasksComplete
         +getStatus(DateTime now) AssignmentStatus
         +copyWith() Assignment
     }
@@ -120,35 +122,40 @@ classDiagram
 ---
 
 ### 3. `FocusService` Diagram
-*Manages focus timer states and session reward claiming across 25-minute study intervals and 5-minute break intervals. Associates polymorphically with any `PlanItem` (`Task` or `Assignment`):*
+*Manages focus timer states (`running`, `paused`, `completed`, `cancelled`), sound ownership checks, and anti-farming coin reward claiming across `SessionType` (`focus`, `shortBreak`, `longBreak`). Associates polymorphically with any `PlanItem` (`Task` or `Assignment`):*
 
 ```mermaid
 classDiagram
     direction LR
 
     class FocusService {
+        -WalletService walletService
+        -ShopService shopService
         -List~FocusSession~ sessions
-        +startSession(plannedMinutes, sessionIndex, isBreak, targetPlanItemId, soundId) FocusSession
-        +pause(id) FocusSession
-        +resume(id) FocusSession
-        +completeSession(id, actualSeconds) FocusSession
-        +claimReward(sessionId) FocusSession
-        +cancelSession(id) FocusSession
+        +List~FocusSession~ get sessions
+        +startSession(plannedMinutes, type, targetPlanItemId, soundId, startedAt) FocusSession
+        +pause(sessionId) FocusSession
+        +resume(sessionId) FocusSession
+        +completeSession(sessionId, actualSeconds, endedAt) FocusSession
+        +cancelSession(sessionId, actualSeconds, endedAt) FocusSession
+        +claimReward(sessionId, claimedAt) FocusSession
     }
 
     class FocusSession {
         +String id
-        +int sessionIndex
-        +bool isBreak
-        +int plannedMinutes
+        +SessionType type
+        +int plannedSeconds
         +int actualSeconds
         +SessionStatus status
-        +bool rewardClaimed
         +int coinsAwarded
-        +String targetPlanItemId
-        +String soundId
+        +bool isRewardClaimed
+        +String? targetPlanItemId
+        +String? soundId
         +DateTime startedAt
-        +DateTime endedAt
+        +DateTime? endedAt
+        +bool get isBreak
+        +bool get isEnded
+        +copyWith() FocusSession
     }
 
     class PlanItem {
@@ -164,7 +171,7 @@ classDiagram
 ---
 
 ### 4. `WalletService` Diagram
-*Sole authority for coin transactions, guaranteeing non-negative balance and an append-only audit trail:*
+*Sole authority for coin transactions, guaranteeing non-negative balance (`>= 0`) and an immutable append-only audit trail inside `Wallet`:*
 
 ```mermaid
 classDiagram
@@ -172,16 +179,16 @@ classDiagram
 
     class WalletService {
         -Wallet wallet
-        -List~CoinTransaction~ transactions
-        +balance() int
-        +award(amount, type, sourceId, reason) void
-        +spend(amount, sourceId, reason) void
+        +int get balance
+        +award(amount, type, sourceId, reason, awardedAt) void
+        +spend(amount, sourceId, reason, spentAt) void
         +history() List~CoinTransaction~
     }
 
     class Wallet {
         +int balance
         +List~CoinTransaction~ history
+        +copyWith() Wallet
     }
 
     class CoinTransaction {
@@ -191,29 +198,32 @@ classDiagram
         +String sourceId
         +String reason
         +DateTime createdAt
+        +copyWith() CoinTransaction
     }
 
     WalletService *-- "1" Wallet : wallet
-    WalletService *-- "*" CoinTransaction : transactions
     Wallet "1" *-- "*" CoinTransaction : auditLog
 ```
 
 ---
 
 ### 5. `ShopService` Diagram
-*Controls reward store purchases, inventory, and equipped customizations. `ShopItem` is an abstract base specialized by category subclasses:*
+*Controls reward store purchases, inventory, and equipped customizations. `ShopItem` is an abstract base specialized by category subclasses (`ThemeItem`, `SoundItem`, `CompanionItem`):*
 
 ```mermaid
 classDiagram
     direction LR
 
     class ShopService {
+        -WalletService walletService
         -List~ShopItem~ catalog
         -Inventory inventory
+        +Inventory get inventory
+        +List~ShopItem~ get catalog
         +itemsByType(type) List~ShopItem~
-        +purchase(itemId) void
-        +equip(itemId) void
         +isOwned(itemId) bool
+        +purchase(itemId, purchasedTime) void
+        +equip(itemId) void
     }
 
     class ShopItem {
@@ -223,26 +233,28 @@ classDiagram
         +int price
         +String assetPath
         +bool isStarter
-        +ShopItemType type*
+        +ShopItemType get type*
     }
 
     class ThemeItem {
-        +ShopItemType type = theme
+        +ShopItemType get type = theme
     }
 
     class SoundItem {
-        +ShopItemType type = sound
+        +ShopItemType get type = sound
     }
 
     class CompanionItem {
-        +ShopItemType type = companionAvatar
+        +ShopItemType get type = companionAvatar
     }
 
     class Inventory {
         +Set~String~ ownedItemIds
         +String equippedThemeId
         +String equippedAvatarId
-        +String defaultSoundId
+        +String equippedSoundId
+        +isOwned(itemId) bool
+        +copyWith() Inventory
     }
 
     ShopItem <|-- ThemeItem : inherits
@@ -284,20 +296,19 @@ classDiagram
 
     class FocusService {
         -List~FocusSession~ sessions
-        +startSession(plannedMinutes, sessionIndex, isBreak, targetPlanItemId, soundId) FocusSession
-        +pause(id) FocusSession
-        +resume(id) FocusSession
-        +completeSession(id, actualSeconds) FocusSession
-        +claimReward(sessionId) FocusSession
-        +cancelSession(id) FocusSession
+        +startSession(plannedMinutes, type, targetPlanItemId, soundId, startedAt) FocusSession
+        +pause(sessionId) FocusSession
+        +resume(sessionId) FocusSession
+        +completeSession(sessionId, actualSeconds, endedAt) FocusSession
+        +cancelSession(sessionId, actualSeconds, endedAt) FocusSession
+        +claimReward(sessionId, claimedAt) FocusSession
     }
 
     class WalletService {
         -Wallet wallet
-        -List~CoinTransaction~ transactions
-        +balance() int
-        +award(amount, type, sourceId, reason) void
-        +spend(amount, sourceId, reason) void
+        +int get balance
+        +award(amount, type, sourceId, reason, awardedAt) void
+        +spend(amount, sourceId, reason, spentAt) void
         +history() List~CoinTransaction~
     }
 
@@ -305,9 +316,9 @@ classDiagram
         -List~ShopItem~ catalog
         -Inventory inventory
         +itemsByType(type) List~ShopItem~
-        +purchase(itemId) void
-        +equip(itemId) void
         +isOwned(itemId) bool
+        +purchase(itemId, purchasedTime) void
+        +equip(itemId) void
     }
 
     class PlanItem {
@@ -317,7 +328,7 @@ classDiagram
         +Priority priority
         +TaskStatus status
         +DateTime createdAt
-        +DateTime? dueDate*
+        +DateTime? get dueDate*
     }
 
     class Task {
@@ -338,14 +349,14 @@ classDiagram
 
     class FocusSession {
         +String id
-        +int sessionIndex
-        +bool isBreak
-        +int plannedMinutes
+        +SessionType type
+        +int plannedSeconds
         +int actualSeconds
         +SessionStatus status
-        +bool rewardClaimed
         +int coinsAwarded
-        +String targetPlanItemId
+        +bool isRewardClaimed
+        +String? targetPlanItemId
+        +String? soundId
     }
 
     class CoinTransaction {
@@ -378,6 +389,7 @@ classDiagram
     FocusSession ..> "0..1" PlanItem : targets (Association)
 
     FocusService ..> WalletService : award coins
+    FocusService ..> ShopService : check sound ownership
     ShopService ..> WalletService : spend coins
 ```
 
@@ -499,7 +511,7 @@ classDiagram
 
 ### 3. FocusService (Author: Yeat David)
 
-Focus mode is structured into sessions (e.g., 4 focus sessions per cycle, each lasting 25 minutes, followed by a 5-minute break session). Students can claim coin rewards upon completing each 25-minute focus session (`rewardClaimed: bool`), but not on break sessions, and not from tasks or assignments.
+Focus mode is structured into typed Pomodoro sessions (`SessionType`: `focus`, `shortBreak`, `longBreak`). Students can claim coin rewards once upon completing a focus session (`isRewardClaimed: bool`), but not on break sessions, cancelled sessions, or from tasks/assignments.
 
 Session State Lifecycle:
 ```text
@@ -510,21 +522,21 @@ Session State Lifecycle:
           time ends / │
           finish early│            cancel (from running or paused)
                       v                 v
-                  completed         cancelled
+                  completed         cancelled (0 coins)
                       │
                  claimReward
                       v
-             [rewardClaimed: true]
+             [isRewardClaimed: true]
 ```
 
 | Operation | Rules | Invalid Cases |
 |---|---|---|
-| `startSession(plannedMinutes, {sessionIndex = 1, isBreak = false, targetPlanItemId?, soundId?})` | Creates a running session. Standard focus session is 25 minutes; break session is 5 minutes. Validates sound is owned if soundId provided. Rejects if another session is already running. | Planned minutes ≤ 0. Sound not owned. Another session currently running. |
-| `pause(id)` | Transitions from `running` to `paused`. Paused time does not count toward focus duration. | Not in `running` state. |
-| `resume(id)` | Transitions from `paused` to `running`. | Not in `paused` state. |
-| `completeSession(id, actualSeconds)` | Transitions to `completed`. Records duration. Sets session eligible for reward claim (`rewardClaimed: false`). Break sessions complete without reward eligibility. | Session already ended. Actual seconds ≤ 0. |
-| `claimReward(sessionId)` **multi-entity** | Verifies session is ended (`completed` or `cancelled`), is a focus session (`!isBreak`), and `rewardClaimed == false`. Awards `actualSeconds ~/ 60` (1 coin/min) when completed (timer hit zero), `actualSeconds ~/ 120` (0.5 coin/min) when cancelled early, and `0` if `actualSeconds < 300` (either way). Calls `WalletService.award(...)` when coins > 0 and locks `rewardClaimed = true`. | Session not found. Session still active. Break session (`isBreak == true`). Reward already claimed (`rewardClaimed == true`). |
-| `cancelSession(id)` | Transitions to `cancelled`. Awards `actualSeconds ~/ 120` (0.5 coin/min) if `actualSeconds >= 300` and `!isBreak`, or `0` if `< 300s`. | Session already ended. |
+| `startSession({required plannedMinutes, type = SessionType.focus, targetPlanItemId?, soundId?, startedAt?})` | Creates a running `FocusSession` (`plannedSeconds = plannedMinutes * 60`). Validates `soundId` is owned via `ShopService.isOwned` if provided. Rejects if another non-ended session is active. | `plannedMinutes <= 0` (`ArgumentError`). Sound not owned (`ArgumentError`). Another active session exists (`StateError`). |
+| `pause({required sessionId})` | Transitions `running` $\rightarrow$ `paused` via immutable `copyWith` + `_replace`. Paused time does not count toward focus duration. | Unknown `sessionId` (`ArgumentError`). Not in `running` state (`StateError`). |
+| `resume({required sessionId})` | Transitions `paused` $\rightarrow$ `running`. | Unknown `sessionId` (`ArgumentError`). Not in `paused` state (`StateError`). |
+| `completeSession({required sessionId, required actualSeconds, endedAt?})` | Transitions to `completed`, records `actualSeconds` and `endedAt`. Focus sessions remain eligible for one-time reward claim (`isRewardClaimed: false`). | Unknown `sessionId` (`ArgumentError`). Session already ended (`StateError`). `actualSeconds <= 0` (`ArgumentError`). |
+| `cancelSession({required sessionId, actualSeconds = 0, endedAt?})` | Transitions to `cancelled` from `running` or `paused` with `coinsAwarded = 0`. | Unknown `sessionId` (`ArgumentError`). Session already ended (`StateError`). `actualSeconds < 0` (`ArgumentError`). |
+| `claimReward({required sessionId, claimedAt?})` **multi-entity** | Verifies session is `completed`, `!isBreak`, and `!isRewardClaimed`. Awards `actualSeconds ~/ 60` (`1` coin/min) when `actualSeconds >= plannedSeconds`, `actualSeconds ~/ 120` (`0.5` coin/min) when finished early (`>= 300s`), and `0` when `< 300s`. Calls `WalletService.award(...)` when `coins > 0` and locks `isRewardClaimed = true`. | Unknown `sessionId` (`ArgumentError`). Break session (`StateError`). Already claimed (`StateError`). Not `completed` (`StateError`). |
 
 ---
 
@@ -532,10 +544,10 @@ Session State Lifecycle:
 
 | Operation | Rules | Invalid Cases |
 |---|---|---|
-| `balance` (getter) | Returns verified current coin balance. Guaranteed ≥ 0. | None. |
-| `award(amount, type, sourceId, reason)` **multi-entity** | Adds coins and records immutable `CoinTransaction`. Rejects duplicate reward for the same `type` and `sourceId`. | Amount ≤ 0. Duplicate source reward. |
-| `spend(amount, sourceId, reason)` **multi-entity** | Deducts coins and records negative `CoinTransaction`. Verifies sufficient balance prior to deduction. | Amount ≤ 0. Amount > current balance: rejected, balance unchanged. |
-| `history()` | Returns transactions in reverse chronological order (newest first). | None. |
+| `balance` (getter) | Returns verified current coin balance from `_wallet.balance`. Guaranteed $\ge 0$. | None. |
+| `award({required amount, required type, required sourceId, required reason, awardedAt?})` **multi-entity** | Adds coins to `_wallet` and appends a positive immutable `CoinTransaction`. Rejects duplicate reward for the same `(type, sourceId)`. | `amount <= 0`, blank `sourceId` or `reason` (`ArgumentError`). Duplicate `(type, sourceId)` (`StateError`). |
+| `spend({required amount, required sourceId, required reason, spentAt?})` **multi-entity** | Deducts coins and appends a negative `CoinTransaction` (`-amount`, `TransactionType.purchase`). Verifies sufficient balance before any state update. | `amount <= 0`, blank `sourceId` or `reason` (`ArgumentError`). `amount > balance` (`StateError`): rejected, balance unchanged. |
+| `history()` | Returns an unmodifiable `List<CoinTransaction>` in reverse chronological order (newest first). | None. |
 
 ---
 
@@ -543,10 +555,10 @@ Session State Lifecycle:
 
 | Operation | Rules | Invalid Cases |
 |---|---|---|
-| `itemsByType(type)` | Returns catalog items for category, with ownership indicator. | None. |
-| `purchase(itemId)` **multi-entity** | Verifies item exists in catalog, checks item is not already owned (`!inventory.isOwned(itemId)`), checks sufficient balance (`balance >= price`). Spends coins via `WalletService.spend(...)` and adds `itemId` to `inventory.ownedItemIds`. Atomic. | Unknown item ID. Item already owned (`StateError`). Insufficient balance (`StateError`): nothing deducted, item not acquired. |
-| `equip(itemId)` | Equips an owned item. Updates `equippedThemeId`, `equippedAvatarId`, or `defaultSoundId`. | Item not owned (`ArgumentError`). |
-| `isOwned(itemId)` | Checks if item is a starter item (`isStarter == true`) or in `inventory.ownedItemIds`. | None. |
+| `itemsByType({required type})` | Returns an unmodifiable list of catalog items filtered by `ShopItemType` (`theme`, `sound`, `companionAvatar`). | None. |
+| `isOwned({required itemId})` | Returns `true` if item is a starter item (`isStarter == true`) or in `_inventory.ownedItemIds`. Safely returns `false` for unknown IDs without throwing. | None. |
+| `purchase({required itemId, purchasedTime?})` **multi-entity** | Verifies item exists in catalog, checks `!isOwned(itemId)` (blocks duplicate & starter purchases), debits via `WalletService.spend(...)` **before** adding `itemId` to `_inventory.ownedItemIds`. Atomic. | Unknown `itemId` (`ArgumentError`). Item already owned or starter (`StateError`). Insufficient balance (`StateError`): nothing deducted, item not acquired. |
+| `equip({required itemId})` | Equips an owned item, updating `equippedThemeId`, `equippedAvatarId`, or `equippedSoundId` via exhaustive `switch (item.type)`. | Unknown `itemId` or item not owned (`ArgumentError`). |
 
 ---
 
@@ -555,15 +567,15 @@ Session State Lifecycle:
 | Rule | Where Enforced |
 |---|---|
 | Blank or whitespace titles rejected | `TaskService.createTask`, `AssignmentService.createAssignment`, `Subtask` constructor |
-| Tasks and assignments do not award coins | Tasks and assignments track planner status only; `rewardClaimed` is not allowed on tasks/assignments (prevents checkbox farming) |
-| A completed focus session can only be claimed once | `rewardClaimed` flag on `FocusSession` plus `WalletService` duplicate check |
-| Break sessions do not earn coins | 5-minute break sessions between focus blocks award 0 coins |
+| Tasks and assignments do not award coins | Tasks and assignments track planner status only; `isRewardClaimed` is not allowed on tasks/assignments (prevents checkbox farming) |
+| A completed focus session can only be claimed once | `isRewardClaimed` flag on `FocusSession` plus `WalletService` duplicate `(type, sourceId)` check |
+| Break sessions do not earn coins | `FocusSession.isBreak` (`shortBreak` / `longBreak`) rejected in `FocusService.claimReward` |
 | Completing all subtasks does not auto-complete assignment | `AssignmentService.toggleSubtask` leaves assignment open for review |
 | Editing an assignment preserves existing subtasks | `AssignmentService.updateAssignment` preserves subtask list |
 | Deleting an assignment cascade-deletes all subtasks | `AssignmentService.deleteAssignment` (Composition rule) |
-| Focus duration must be positive | `FocusService.startSession`, `FocusSession` constructor assert |
-| Sessions under 300s (completed or cancelled) get 0 coins | `FocusService.claimReward`, `FocusService.cancelSession` threshold check |
-| Not enough coins: rejected with zero state change | `WalletService.spend`, `ShopService.purchase` |
+| Focus duration must be positive | `FocusService.startSession`, `FocusSession` constructor assert (`plannedSeconds > 0`) |
+| Sessions under 300s earn 0 coins; cancelled sessions earn 0 coins | `FocusService.claimReward` (`minRewardSeconds = 300`), `FocusService.cancelSession` |
+| Not enough coins: rejected with zero state change | `WalletService.spend`, `ShopService.purchase` (atomic order) |
 | Balance can never be negative | `WalletService.spend` balance check + `Wallet` assertion `balance >= 0` |
 | Owned items cannot be bought twice | `ShopService.purchase` checks `!inventory.isOwned(itemId)` |
 | Free starter items always owned | `ShopItem.isStarter`, `Inventory.isOwned` |
