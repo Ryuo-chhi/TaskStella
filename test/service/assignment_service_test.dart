@@ -75,6 +75,48 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('clears description when clearDescription is true', () {
+      final service = AssignmentService();
+      final start = DateTime(2026, 6, 16);
+      final a = service.createAssignment(
+        'HW',
+        future,
+        description: 'notes',
+        startDate: start,
+        courseId: 'CS101',
+      );
+      final u = service.updateAssignment(a.id, clearDescription: true);
+      expect(u.description, isNull);
+      expect(u.startDate, start);
+      expect(u.courseId, 'CS101');
+      expect(service.assignments.first.description, isNull);
+      expect(service.assignments.first.startDate, start);
+      expect(service.assignments.first.courseId, 'CS101');
+    });
+
+    test('clears startDate and courseId when clear flags are true', () {
+      final service = AssignmentService();
+      final start = DateTime(2026, 6, 16);
+      final a = service.createAssignment(
+        'HW',
+        future,
+        description: 'notes',
+        startDate: start,
+        courseId: 'CS101',
+      );
+      final u = service.updateAssignment(
+        a.id,
+        clearStartDate: true,
+        clearCourseId: true,
+      );
+      expect(u.startDate, isNull);
+      expect(u.courseId, isNull);
+      expect(u.description, 'notes');
+      expect(service.assignments.first.startDate, isNull);
+      expect(service.assignments.first.courseId, isNull);
+      expect(service.assignments.first.description, 'notes');
+    });
   });
 
   group('deleteAssignment', () {
@@ -240,6 +282,25 @@ void main() {
       final a = service.createAssignment('HW', past);
       final c = service.completeAssignment(a.id);
       expect(service.statusOf(c, now), AssignmentStatus.completed);
+    });
+
+    test('subtask status transitions update assignment statusAt', () {
+      final service = AssignmentService();
+      final a = service.createAssignment('HW', future);
+      final sid = service.addSubtask(a.id, 'Step 1').subtasks.single.id;
+      expect(
+        service.statusOf(service.assignments.first, now),
+        AssignmentStatus.upcoming,
+      );
+
+      final inProg = service.toggleSubtask(a.id, sid);
+      expect(service.statusOf(inProg, now), AssignmentStatus.inProgress);
+
+      final doneSub = service.toggleSubtask(a.id, sid);
+      expect(service.statusOf(doneSub, now), AssignmentStatus.inProgress);
+
+      final backToTodo = service.toggleSubtask(a.id, sid);
+      expect(service.statusOf(backToTodo, now), AssignmentStatus.upcoming);
     });
   });
 }

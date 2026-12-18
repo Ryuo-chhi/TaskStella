@@ -36,14 +36,17 @@ class TaskService {
 
   /// Updates an existing [Task] by [id] while preserving `status` and `createdAt`.
   ///
-  /// Trims [title] if provided.
+  /// Trims [title] if provided. Set [clearStartDate] or [clearDueDate] to `true`
+  /// to reset those optional fields back to `null`.
   /// Throws if [id] is not found or if [title] is empty/whitespace-only.
   Task updateTask(
     String id, {
     String? title,
     Priority? priority,
     DateTime? startDate,
+    bool clearStartDate = false,
     DateTime? dueDate,
+    bool clearDueDate = false,
   }) {
     final index = _findIndexById(id);
 
@@ -59,7 +62,9 @@ class TaskService {
       title: trimmedTitle,
       priority: priority,
       startDate: startDate,
+      clearStartDate: clearStartDate,
       dueDate: dueDate,
+      clearDueDate: clearDueDate,
     );
 
     _tasks[index] = updatedTask;
@@ -95,7 +100,6 @@ class TaskService {
   ///
   /// Awards 0 coins. Throws if [id] is not found.
   Task completeTask(String id) => setStatus(id, TaskStatus.done);
-
 
   /// Reopens the [Task] with [id] as [status] (default [TaskStatus.todo],
   /// or [TaskStatus.inProgress]) and clears `completedAt`.

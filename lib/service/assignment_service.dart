@@ -45,8 +45,11 @@ class AssignmentService {
     DateTime? dueDate,
     Priority? priority,
     String? description,
+    bool clearDescription = false,
     DateTime? startDate,
+    bool clearStartDate = false,
     String? courseId,
+    bool clearCourseId = false,
   }) {
     int index = _findIndexById(id);
     String? trimedTitle;
@@ -61,8 +64,11 @@ class AssignmentService {
       dueDate: dueDate,
       priority: priority,
       description: description,
+      clearDescription: clearDescription,
       startDate: startDate,
+      clearStartDate: clearStartDate,
       courseId: courseId,
+      clearCourseId: clearCourseId,
     );
 
     _assignments[index] = updateAssignment;
@@ -99,7 +105,7 @@ class AssignmentService {
     final index = _findIndexById(assignmentId);
     final current = _assignments[index];
     final subIndex = current.subtasks.indexWhere((s) => s.id == subtaskId);
-    
+
     if (subIndex == -1) {
       throw ArgumentError.value(subtaskId, 'subtaskId', 'Subtask not found');
     }
@@ -114,7 +120,7 @@ class AssignmentService {
     // we don't directly update the subtask, it could cause runtime error with unexpected.
     // so we need to copy the new subtasks list, new updated subtask and copy new assignment also
     //we just to make sure we don't update direcly to make it immutable and also return it as new
-    
+
     final newSubtasks = [...current.subtasks];
     newSubtasks[subIndex] = sub.copyWith(status: next);
     final updated = current.copyWith(subtasks: newSubtasks);
