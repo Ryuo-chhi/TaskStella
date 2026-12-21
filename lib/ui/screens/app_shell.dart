@@ -4,6 +4,7 @@ import 'package:task_stella/service/focus_service.dart';
 import 'package:task_stella/service/shop_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
+import 'package:task_stella/ui/screens/planner/planner_tasks_screen.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
 import 'package:task_stella/ui/widgets/bottom_nav_bar.dart';
@@ -67,10 +68,9 @@ class _AppShellState extends State<AppShell> {
         title: 'Home',
         subtitle: 'Your daily overview is coming in Phase 6.',
       ),
-      1 => const _TabPlaceholder(
-        icon: Icons.calendar_today_outlined,
-        title: 'Planner',
-        subtitle: 'Tasks & Assignments are coming in Phases 4-5.',
+      1 => PlannerTasksScreen(
+        taskService: widget.taskService,
+        walletService: widget.walletService,
       ),
       2 => const _TabPlaceholder(
         icon: Icons.timer_outlined,

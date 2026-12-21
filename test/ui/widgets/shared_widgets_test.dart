@@ -8,6 +8,7 @@ import 'package:task_stella/model/task.dart';
 import 'package:task_stella/model/task_status.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_theme.dart';
+import 'package:task_stella/ui/theme/app_tokens.dart';
 import 'package:task_stella/ui/widgets/app_text_field.dart';
 import 'package:task_stella/ui/widgets/assignment_card.dart';
 import 'package:task_stella/ui/widgets/chip_selector.dart';
@@ -56,6 +57,45 @@ void main() {
       );
       await tester.tap(find.text('Save'));
       expect(taps, 1);
+    });
+
+    testWidgets('PrimaryButton supports compact content-sized layout', (
+      tester,
+    ) async {
+      const containerWidth = 400.0;
+      await tester.pumpWidget(
+        _wrap(
+          Center(
+            child: SizedBox(
+              width: containerWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PrimaryButton(
+                    key: const Key('full'),
+                    label: 'Add task',
+                    onPressed: () {},
+                  ),
+                  PrimaryButton(
+                    key: const Key('compact'),
+                    label: 'Add task',
+                    onPressed: () {},
+                    isFullWidth: false,
+                    isCompact: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final fullSize = tester.getSize(find.byKey(const Key('full')));
+      final compactSize = tester.getSize(find.byKey(const Key('compact')));
+
+      expect(fullSize.width, containerWidth);
+      expect(compactSize.width, lessThan(fullSize.width));
+      expect(compactSize.height, AppTokens.minTouchTarget);
     });
 
     testWidgets('SecondaryButton handles tap, white style, and disabled', (
@@ -380,15 +420,28 @@ void main() {
 
     testWidgets('EmptyState triggers action callback', (tester) async {
       var tapped = false;
+      const containerWidth = 400.0;
       await tester.pumpWidget(
         _wrap(
-          EmptyState(
-            message: 'No tasks yet.',
-            actionLabel: 'Add Task',
-            onAction: () => tapped = true,
+          Center(
+            child: SizedBox(
+              width: containerWidth,
+              child: EmptyState(
+                message: 'No tasks yet.',
+                actionLabel: 'Add Task',
+                onAction: () => tapped = true,
+              ),
+            ),
           ),
         ),
       );
+
+      final buttonSize = tester.getSize(find.byType(PrimaryButton));
+      expect(
+        buttonSize.width,
+        lessThan(containerWidth - AppTokens.space24 * 2),
+      );
+      expect(buttonSize.height, AppTokens.minTouchTarget);
 
       await tester.tap(find.text('Add Task'));
       expect(tapped, isTrue);
