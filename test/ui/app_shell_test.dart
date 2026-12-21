@@ -60,7 +60,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 1);
       expect(
-        find.text('Tasks & Assignments are coming in Phases 4–5.'),
+        find.text('Tasks & Assignments are coming in Phases 4-5.'),
         findsOneWidget,
       );
 
