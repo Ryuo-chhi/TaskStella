@@ -6,6 +6,7 @@ import 'package:task_stella/service/shop_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
 import 'package:task_stella/ui/screens/app_shell.dart';
+import 'package:task_stella/ui/screens/planner/planner_tasks_screen.dart';
 import 'package:task_stella/ui/theme/app_theme.dart';
 import 'package:task_stella/ui/widgets/bottom_nav_bar.dart';
 
@@ -59,10 +60,9 @@ void main() {
       await tester.tap(find.text('Planner'));
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 1);
-      expect(
-        find.text('Tasks & Assignments are coming in Phases 4-5.'),
-        findsOneWidget,
-      );
+      expect(find.byType(PlannerTasksScreen), findsOneWidget);
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('Planner'), findsNWidgets(2)); // header + bottom nav
 
       // Tap the elevated center Focus button (index 2).
       await tester.tap(find.byIcon(Icons.timer_outlined).last);

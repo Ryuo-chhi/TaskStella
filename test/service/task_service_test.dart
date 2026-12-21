@@ -97,6 +97,51 @@ void main() {
     });
   });
 
+  group('restoreTask', () {
+    test('restores deleted task at original index preserving fields', () {
+      final service = TaskService();
+      service.createTask('First');
+      final middle = service.createTask(
+        'Middle',
+        priority: Priority.high,
+        dueDate: DateTime(2026, 6, 1, 14),
+      );
+      final completed = service.completeTask(middle.id);
+      service.createTask('Last');
+
+      service.deleteTask(completed.id);
+      expect(service.tasks.map((t) => t.title), ['First', 'Last']);
+
+      service.restoreTask(completed, index: 1);
+      expect(service.tasks.map((t) => t.title), ['First', 'Middle', 'Last']);
+      final restored = service.tasks[1];
+      expect(restored.id, completed.id);
+      expect(restored.status, TaskStatus.done);
+      expect(restored.completedAt, completed.completedAt);
+      expect(restored.priority, Priority.high);
+      expect(restored.dueDate, completed.dueDate);
+    });
+
+    test('clamps out-of-range index and appends when index is omitted', () {
+      final service = TaskService();
+      final a = service.createTask('A');
+      final b = service.createTask('B');
+      service.deleteTask(a.id);
+      service.deleteTask(b.id);
+
+      service.restoreTask(a, index: 99);
+      service.restoreTask(b);
+      expect(service.tasks.map((t) => t.title), ['A', 'B']);
+    });
+
+    test('is a no-op if a task with the same id already exists', () {
+      final service = TaskService();
+      final a = service.createTask('A');
+      service.restoreTask(a, index: 0);
+      expect(service.tasks, hasLength(1));
+    });
+  });
+
   group('completeTask', () {
     test('sets done with completedAt', () {
       final service = TaskService();

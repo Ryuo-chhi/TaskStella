@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:task_stella/model/priority.dart';
 import 'package:task_stella/model/task.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
 import 'package:task_stella/ui/widgets/date_format_helper.dart';
 import 'package:task_stella/ui/widgets/priority_pill.dart';
 
-/// Soft tinted card displaying a single [Task] with checkbox, priority, and due date.
+/// Card displaying a single [Task] with circular checkbox, relative due label,
+/// and priority pill (matching the FigCraft `"Zin"` design).
 class TaskCard extends StatelessWidget {
   const TaskCard({
     super.key,
@@ -14,36 +14,46 @@ class TaskCard extends StatelessWidget {
     required this.onToggle,
     required this.onTap,
     this.onDelete,
+    this.now,
   });
 
   final Task task;
   final VoidCallback onToggle;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final referenceNow = now ?? DateTime.now();
     final isDone = task.isCompleted;
-    final dueText = task.dueDate == null
-        ? 'No due date'
-        : formatDateAndTime(task.dueDate!);
+    final isOverdue = !isDone && task.isOverdue(referenceNow);
 
-    // Completed tasks always use Sage tint; open tasks follow priority tint.
+    // Surface color matches FigCraft "Zin": Sage when done, Peach when overdue,
+    // clean white surface for active tasks.
     final cardColor = isDone
         ? colors.tintSage
-        : switch (task.priority) {
-            Priority.high => colors.tintPeach,
-            Priority.medium => colors.tintLavender,
-            Priority.low => colors.tintSage,
-          };
+        : (isOverdue ? colors.tintPeach : colors.surface);
+
+    final subtitleText = isDone && task.completedAt != null
+        ? formatCompletedDate(task.completedAt!, now: referenceNow)
+        : (task.dueDate == null
+              ? 'No due date'
+              : formatRelativeTaskDue(
+                  task.dueDate!,
+                  now: referenceNow,
+                  isCompleted: isDone,
+                ));
+
+    final subtitleColor = isOverdue ? colors.alert : colors.textSecondary;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space8,
+          horizontal: AppTokens.space12,
           vertical: AppTokens.space12,
         ),
         decoration: BoxDecoration(
@@ -56,6 +66,9 @@ class TaskCard extends StatelessWidget {
               value: isDone,
               onChanged: (_) => onToggle(),
               activeColor: colors.primary,
+              checkColor: colors.onPrimary,
+              shape: const CircleBorder(),
+              side: BorderSide(color: colors.textSecondary, width: 1.5),
             ),
             Expanded(
               child: Column(
@@ -67,23 +80,37 @@ class TaskCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.titleSmall?.copyWith(
                       color: isDone ? colors.textSecondary : colors.textPrimary,
-                      decoration: isDone ? TextDecoration.lineThrough : null,
                     ),
                   ),
-                  const SizedBox(height: AppTokens.space8),
-                  Wrap(
-                    spacing: AppTokens.space8,
-                    runSpacing: AppTokens.space4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  const SizedBox(height: AppTokens.space4),
+                  Row(
                     children: [
-                      // White pill stands out clearly on top of tinted task cards.
-                      PriorityPill(priority: task.priority),
-                      Text(dueText, style: textTheme.bodySmall),
+                      Icon(
+                        isOverdue ? Icons.error_outline : Icons.access_time,
+                        size: AppTokens.space16,
+                        color: subtitleColor,
+                      ),
+                      const SizedBox(width: AppTokens.space4),
+                      Expanded(
+                        child: Text(
+                          subtitleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: subtitleColor,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ],
               ),
             ),
+            if (!isDone) ...[
+              const SizedBox(width: AppTokens.space8),
+              // Tinted pill on white card; crisp white pill on peach overdue card.
+              PriorityPill(priority: task.priority, tinted: !isOverdue),
+            ],
             if (onDelete != null)
               IconButton(
                 onPressed: onDelete,
