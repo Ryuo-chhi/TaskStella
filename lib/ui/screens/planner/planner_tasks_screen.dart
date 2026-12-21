@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:task_stella/model/priority.dart';
 import 'package:task_stella/model/task.dart';
 import 'package:task_stella/model/task_status.dart';
+import 'package:task_stella/service/assignment_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
+import 'package:task_stella/ui/screens/assignments/assignments_screen.dart';
 import 'package:task_stella/ui/screens/planner/add_edit_task_screen.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
 import 'package:task_stella/ui/widgets/coin_chip.dart';
 import 'package:task_stella/ui/widgets/date_format_helper.dart';
 import 'package:task_stella/ui/widgets/empty_state.dart';
+import 'package:task_stella/ui/widgets/filter_chip_row.dart';
 import 'package:task_stella/ui/widgets/floating_add_button.dart';
+import 'package:task_stella/ui/widgets/form_bottom_sheet.dart';
 import 'package:task_stella/ui/widgets/segmented_tabs.dart';
 import 'package:task_stella/ui/widgets/task_card.dart';
 import 'package:task_stella/ui/widgets/week_strip.dart';
@@ -20,11 +24,13 @@ class PlannerTasksScreen extends StatefulWidget {
   const PlannerTasksScreen({
     super.key,
     required this.taskService,
+    required this.assignmentService,
     required this.walletService,
     this.nowProvider,
   });
 
   final TaskService taskService;
+  final AssignmentService assignmentService;
   final WalletService walletService;
   final DateTime Function()? nowProvider;
 
@@ -67,17 +73,8 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
   }
 
   Future<void> _openAddEditTask([Task? existingTask]) async {
-    final colors = AppColors.of(context);
-    final result = await showModalBottomSheet<AddEditTaskResult>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: colors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTokens.radiusSheet),
-        ),
-      ),
+    final result = await FormBottomSheet.show<AddEditTaskResult>(
+      context,
       builder: (_) => AddEditTaskScreen(
         taskService: widget.taskService,
         existingTask: existingTask,
@@ -124,51 +121,11 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
     }
   }
 
-  Widget _buildFilterChip({
-    required AppColors colors,
-    required TextTheme textTheme,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: AppTokens.minTouchTarget,
-        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.primary : colors.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSelected) ...[
-              Icon(
-                Icons.check_rounded,
-                size: AppTokens.space16,
-                color: colors.onPrimary,
-              ),
-              const SizedBox(width: AppTokens.space8),
-            ],
-            Text(
-              label,
-              style: textTheme.labelMedium?.copyWith(
-                color: isSelected ? colors.onPrimary : colors.textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildEmptyState() {
     if (widget.taskService.tasks.isEmpty || _selectedFilterIndex == 0) {
       return EmptyState(
         message:
             'No tasks yet.\nAdd your first one to stay on top of your day.',
-        icon: Icons.task_alt_outlined,
         actionLabel: 'Add task',
         onAction: () => _openAddEditTask(),
       );
@@ -177,29 +134,25 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
     return switch (_selectedFilterIndex) {
       1 => EmptyState(
         message: 'No tasks due on this day.',
-        icon: Icons.today_outlined,
         actionLabel: 'Add task',
         onAction: () => _openAddEditTask(),
       ),
       2 => const EmptyState(
         message: 'No high-priority tasks.',
-        icon: Icons.flag_outlined,
       ),
       3 => const EmptyState(
         message: 'No completed tasks yet.',
-        icon: Icons.check_circle_outline,
       ),
       _ => EmptyState(
         message:
             'No tasks yet.\nAdd your first one to stay on top of your day.',
-        icon: Icons.task_alt_outlined,
         actionLabel: 'Add task',
         onAction: () => _openAddEditTask(),
       ),
     };
   }
 
-  Widget _buildTasksBody(AppColors colors, TextTheme textTheme) {
+  Widget _buildTasksBody() {
     final referenceNow = _now();
     final tasks = _filteredTasks();
     final filterLabels = [
@@ -227,32 +180,14 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
           ),
         ),
         const SizedBox(height: AppTokens.space16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.screenPadding,
-            ),
-            child: Row(
-              children: [
-                for (int i = 0; i < filterLabels.length; i++) ...[
-                  if (i > 0) const SizedBox(width: AppTokens.space8),
-                  _buildFilterChip(
-                    colors: colors,
-                    textTheme: textTheme,
-                    label: filterLabels[i],
-                    isSelected: _selectedFilterIndex == i,
-                    onTap: () {
-                      setState(() {
-                        _selectedFilterIndex = i;
-                      });
-                    },
-                  ),
-                ],
-              ],
-            ),
-          ),
+        FilterChipRow(
+          labels: filterLabels,
+          selectedIndex: _selectedFilterIndex,
+          onSelected: (index) {
+            setState(() {
+              _selectedFilterIndex = index;
+            });
+          },
         ),
         const SizedBox(height: AppTokens.space16),
         Expanded(
@@ -295,7 +230,18 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
               tooltip: 'Add task',
               onPressed: () => _openAddEditTask(),
             )
-          : null,
+          : FloatingAddButton(
+              tooltip: 'Add assignment',
+              onPressed: () async {
+                final result = await AssignmentsScreen.showAddEditSheet(
+                  context,
+                  assignmentService: widget.assignmentService,
+                );
+                if (result != null && result.didChange && mounted) {
+                  setState(() {});
+                }
+              },
+            ),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -344,16 +290,14 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
             ),
             Expanded(
               child: switch (_selectedPlannerTab) {
-                0 => _buildTasksBody(colors, textTheme),
-                1 => const Center(
-                  child: SingleChildScrollView(
-                    child: EmptyState(
-                      message: 'Assignments are coming in Phase 5.',
-                      icon: Icons.assignment_outlined,
-                    ),
-                  ),
+                0 => _buildTasksBody(),
+                1 => AssignmentsScreen(
+                  assignmentService: widget.assignmentService,
+                  walletService: widget.walletService,
+                  nowProvider: widget.nowProvider,
+                  onDataChanged: () => setState(() {}),
                 ),
-                _ => _buildTasksBody(colors, textTheme),
+                _ => _buildTasksBody(),
               },
             ),
           ],

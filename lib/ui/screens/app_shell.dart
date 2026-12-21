@@ -70,6 +70,7 @@ class _AppShellState extends State<AppShell> {
       ),
       1 => PlannerTasksScreen(
         taskService: widget.taskService,
+        assignmentService: widget.assignmentService,
         walletService: widget.walletService,
       ),
       2 => const _TabPlaceholder(

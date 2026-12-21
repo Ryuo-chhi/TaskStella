@@ -418,7 +418,7 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('EmptyState triggers action callback', (tester) async {
+    testWidgets('EmptyState triggers action callback and renders mascot by default', (tester) async {
       var tapped = false;
       const containerWidth = 400.0;
       await tester.pumpWidget(
@@ -436,6 +436,13 @@ void main() {
         ),
       );
 
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(
+        image.image,
+        const AssetImage(EmptyState.defaultMascotAsset),
+      );
+      expect(find.byType(Icon), findsNothing);
+
       final buttonSize = tester.getSize(find.byType(PrimaryButton));
       expect(
         buttonSize.width,
@@ -445,6 +452,21 @@ void main() {
 
       await tester.tap(find.text('Add Task'));
       expect(tapped, isTrue);
+    });
+
+    testWidgets('EmptyState falls back to icon when imageAsset is null', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const EmptyState(
+            message: 'No flagged items.',
+            imageAsset: null,
+            icon: Icons.flag_outlined,
+          ),
+        ),
+      );
+
+      expect(find.byType(Image), findsNothing);
+      expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
     });
 
     testWidgets('ConfirmDialog returns true on confirm and false on cancel', (

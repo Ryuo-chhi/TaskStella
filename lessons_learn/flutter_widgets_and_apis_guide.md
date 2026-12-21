@@ -323,6 +323,25 @@ Every widget receives `BoxConstraints(minWidth, maxWidth, minHeight, maxHeight)`
 
 ---
 
+## Lesson 11 — `PopScope` (Intercepting Back Navigation)
+
+**Quick Idea:** `PopScope` lets a screen or modal sheet intercept a back navigation attempt before Flutter closes it (for example, to ask `"Discard changes?"` when the user has unsaved edits).
+
+- **Where we DO use it:** `lib/ui/widgets/form_bottom_sheet.dart` (`AddEditTaskScreen`, `AddEditAssignmentScreen`, `AddSubtaskSheet`) — blocks dismissal when `hasUnsavedChanges == true`.
+- **Where we removed it:** `lib/ui/screens/assignments/assignment_detail_screen.dart` — because `AssignmentsScreen` already calls `setState(() {})` unconditionally after `await Navigator.push(...)`, returning `null` on system Back works fine without `PopScope`.
+
+### Under the Hood
+1. When the user presses the **system Back button**, swipes back on iOS, or taps the dimmed scrim behind a modal bottom sheet, Flutter calls **`Navigator.maybePop()`**.
+2. `maybePop()` checks every active `PopScope` on that route:
+   - **`canPop: true`** → Flutter pops the route normally and fires `onPopInvokedWithResult(didPop: true, result)`.
+   - **`canPop: false`** → Flutter **cancels** the pop and fires `onPopInvokedWithResult(didPop: false, result)`. Inside that callback you can show a `"Discard changes?"` dialog and, if confirmed, call **`Navigator.pop()`** manually (which bypasses `PopScope` and actually closes the route).
+3. **Important `showModalBottomSheet` gotcha:** Flutter's built-in sheet drag (`enableDrag: true`) calls `Navigator.pop()` directly—**bypassing `PopScope`**. That is why `FormBottomSheet` sets `enableDrag: false` and handles downward swipe gestures itself with `GestureDetector` so unsaved edits cannot be silently swiped away.
+
+### When NOT to Use `PopScope`
+- If a screen has no unsaved form edits and the caller always refreshes on return (like `AssignmentDetailScreen` → `AssignmentsScreen`), just return `Scaffold(...)` directly. Keeping `PopScope` only where it protects user input keeps your code simpler.
+
+---
+
 ## Deep Interview Checklist (Test Yourself!)
 Try explaining these in 2–3 sentences without looking back:
 1. Does `Timer` create a new thread? What happens in RAM if you forget `_timer?.cancel()` in `dispose()`?
@@ -333,3 +352,4 @@ Try explaining these in 2–3 sentences without looking back:
 6. How does `AnimatedSwitcher` use `runtimeType` and `Key` (`Widget.canUpdate`) to decide whether to animate?
 7. What does `RenderBox.hitTest()` check first that causes negative `Positioned(top: -24)` buttons to ignore taps?
 8. Why does putting `Expanded` directly inside a vertical `SingleChildScrollView` throw a layout exception?
+9. What is the difference between `Navigator.maybePop()` and `Navigator.pop()`, and why does `FormBottomSheet` set `enableDrag: false` when using `PopScope`?
