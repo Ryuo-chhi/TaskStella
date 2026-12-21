@@ -28,7 +28,7 @@ void main() {
 
       expect(AppTokens.durationMotion, const Duration(milliseconds: 300));
       expect(AppTokens.durationMotionShort, const Duration(milliseconds: 250));
-      expect(AppTokens.durationMotionLong, const Duration(milliseconds: 350));
+      expect(AppTokens.durationMotionLong, const Duration(milliseconds: 1000));
       expect(AppTokens.curveMotion, Curves.easeInOut);
 
       expect(AppTokens.minTouchTarget, 48.0);

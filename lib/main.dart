@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'service/assignment_service.dart';
+import 'service/focus_service.dart';
+import 'service/shop_service.dart';
+import 'service/task_service.dart';
+import 'service/wallet_service.dart';
+import 'ui/screens/app_shell.dart';
 import 'ui/screens/onboarding/onboarding_screen.dart';
 import 'ui/screens/welcome/welcome_screen.dart';
 import 'ui/theme/app_theme.dart';
@@ -25,9 +31,29 @@ class _MainAppState extends State<MainApp> {
   bool _prefsLoaded = false;
   bool _onboardingCompleted = false;
 
+  // Shared services created once so every tab sees the same data.
+  late final WalletService _walletService;
+  late final ShopService _shopService;
+  late final FocusService _focusService;
+  late final TaskService _taskService;
+  late final AssignmentService _assignmentService;
+
   @override
   void initState() {
     super.initState();
+    // Order matters: ShopService needs WalletService, and FocusService needs both.
+    _walletService = WalletService();
+    _shopService = ShopService(
+      walletService: _walletService,
+      catalog: const [],
+    );
+    _focusService = FocusService(
+      walletService: _walletService,
+      shopService: _shopService,
+    );
+    _taskService = TaskService();
+    _assignmentService = AssignmentService();
+
     _loadOnboardingStatus();
   }
 
@@ -77,9 +103,13 @@ class _MainAppState extends State<MainApp> {
         onComplete: _completeOnboarding,
       );
     }
-    return const Scaffold(
-      key: ValueKey('home'),
-      body: Center(child: Text('Home Placeholder')),
+    return AppShell(
+      key: const ValueKey('app_shell'),
+      walletService: _walletService,
+      shopService: _shopService,
+      focusService: _focusService,
+      taskService: _taskService,
+      assignmentService: _assignmentService,
     );
   }
 

@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:task_stella/main.dart';
+import 'package:task_stella/ui/screens/app_shell.dart';
 import 'package:task_stella/ui/screens/onboarding/onboarding_screen.dart';
 import 'package:task_stella/ui/screens/welcome/welcome_screen.dart';
+import 'package:task_stella/ui/widgets/bottom_nav_bar.dart';
 
 void main() {
   testWidgets('first launch shows onboarding and saves completion flag', (
@@ -21,7 +23,8 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Home Placeholder'), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(BottomNavBar), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('onboarding_completed'), isTrue);
@@ -39,6 +42,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(OnboardingScreen), findsNothing);
-    expect(find.text('Home Placeholder'), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(BottomNavBar), findsOneWidget);
   });
 }
