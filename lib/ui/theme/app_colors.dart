@@ -89,7 +89,7 @@ class AppColors extends ThemeExtension<AppColors> {
     primary: Color(0xFF3F6B54),
     primaryPressed: Color(0xFF2F5742),
     onPrimary: Color(0xFFFFFFFF),
-    background: Color(0xFFFBF5EC),
+    background: Color(0xFFF2F6F3),
     surface: Color(0xFFFFFFFF),
     textPrimary: Color(0xFF25332C),
     textSecondary: Color(0xFF5B6760),

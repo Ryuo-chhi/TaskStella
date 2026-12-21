@@ -28,7 +28,7 @@ void main() {
 
       expect(AppTokens.durationMotion, const Duration(milliseconds: 300));
       expect(AppTokens.durationMotionShort, const Duration(milliseconds: 250));
-      expect(AppTokens.durationMotionLong, const Duration(milliseconds: 350));
+      expect(AppTokens.durationMotionLong, const Duration(milliseconds: 1000));
       expect(AppTokens.curveMotion, Curves.easeInOut);
 
       expect(AppTokens.minTouchTarget, 48.0);
@@ -45,7 +45,7 @@ void main() {
         expect(colors.primary, const Color(0xFF3F6B54));
         expect(colors.primaryPressed, const Color(0xFF2F5742));
         expect(colors.onPrimary, const Color(0xFFFFFFFF));
-        expect(colors.background, const Color(0xFFFBF5EC));
+        expect(colors.background, const Color(0xFFF2F6F3));
         expect(colors.surface, const Color(0xFFFFFFFF));
         expect(colors.textPrimary, const Color(0xFF25332C));
         expect(colors.textSecondary, const Color(0xFF5B6760));
