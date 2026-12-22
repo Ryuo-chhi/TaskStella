@@ -30,11 +30,12 @@ class SectionHeader extends StatelessWidget {
             style: textTheme.titleMedium,
           ),
         ),
-        if (actionLabel != null && onActionTap != null)
+        if (actionLabel != null)
           TextButton(
             onPressed: onActionTap,
             style: TextButton.styleFrom(
               foregroundColor: colors.primary,
+              disabledForegroundColor: colors.disabledContent,
               minimumSize: const Size(
                 AppTokens.minTouchTarget,
                 AppTokens.minTouchTarget,

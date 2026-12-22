@@ -26,12 +26,14 @@ class PlannerTasksScreen extends StatefulWidget {
     required this.taskService,
     required this.assignmentService,
     required this.walletService,
+    this.initialTab = 0,
     this.nowProvider,
   });
 
   final TaskService taskService;
   final AssignmentService assignmentService;
   final WalletService walletService;
+  final int initialTab;
   final DateTime Function()? nowProvider;
 
   @override
@@ -48,7 +50,16 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedPlannerTab = widget.initialTab.clamp(0, _plannerTabs.length - 1);
     _selectedDate = _now();
+  }
+
+  @override
+  void didUpdateWidget(covariant PlannerTasksScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTab != oldWidget.initialTab) {
+      _selectedPlannerTab = widget.initialTab.clamp(0, _plannerTabs.length - 1);
+    }
   }
 
   DateTime _now() => (widget.nowProvider ?? DateTime.now)();
@@ -137,12 +148,8 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
         actionLabel: 'Add task',
         onAction: () => _openAddEditTask(),
       ),
-      2 => const EmptyState(
-        message: 'No high-priority tasks.',
-      ),
-      3 => const EmptyState(
-        message: 'No completed tasks yet.',
-      ),
+      2 => const EmptyState(message: 'No high-priority tasks.'),
+      3 => const EmptyState(message: 'No completed tasks yet.'),
       _ => EmptyState(
         message:
             'No tasks yet.\nAdd your first one to stay on top of your day.',
