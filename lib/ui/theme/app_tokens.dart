@@ -10,6 +10,7 @@ abstract final class AppTokens {
   static const double space8 = 8.0;
   static const double space12 = 12.0;
   static const double space16 = 16.0;
+  static const double space18 = 18.0;
   static const double space24 = 24.0;
   static const double space32 = 32.0;
 
