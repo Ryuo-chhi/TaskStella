@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
 
+/// Displays a Star Coin balance or reward badge.
+///
+/// Uses [AppColors.reward] strictly as the star icon fill (never text color)
+/// so text contrast stays readable across all themes.
 class CoinChip extends StatelessWidget {
   final int amount;
   final bool showPlusSign;

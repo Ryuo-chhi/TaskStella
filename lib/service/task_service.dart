@@ -80,6 +80,21 @@ class TaskService {
     _tasks.removeAt(index);
   }
 
+  /// Restores a previously deleted [task] at [index] (or appends if omitted).
+  ///
+  /// No-op if a task with the same `id` is already present.
+  void restoreTask(Task task, {int? index}) {
+    if (_tasks.any((t) => t.id == task.id)) {
+      return;
+    }
+    if (index != null) {
+      final clampedIndex = index.clamp(0, _tasks.length);
+      _tasks.insert(clampedIndex, task);
+    } else {
+      _tasks.add(task);
+    }
+  }
+
   /// Updates the [status] of the [Task] with [id].
   ///
   /// Sets `completedAt` when moving to [TaskStatus.done], and clears

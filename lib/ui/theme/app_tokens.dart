@@ -29,7 +29,7 @@ abstract final class AppTokens {
   // Motion.
   static const Duration durationMotion = Duration(milliseconds: 300);
   static const Duration durationMotionShort = Duration(milliseconds: 250);
-  static const Duration durationMotionLong = Duration(milliseconds: 350);
+  static const Duration durationMotionLong = Duration(milliseconds: 1000);
   static const Curve curveMotion = Curves.easeInOut;
 
   // Accessibility minimums.
