@@ -4,27 +4,35 @@ import 'package:task_stella/ui/theme/app_tokens.dart';
 
 /// Displays a Star Coin balance or reward badge.
 ///
-/// Temporary drop-in placeholder matching Member B's `CoinChip` contract
-/// (`docs/milestone-3.md` §2.2) and styled to match the FigCraft `"Zin"`
-/// design (`04 Home`). Replace with Member B's implementation once merged.
+/// Uses [AppColors.reward] strictly as the star icon fill (never text color)
+/// so text contrast stays readable across all themes.
 class CoinChip extends StatelessWidget {
-  const CoinChip({super.key, required this.amount, this.showPlusSign = false});
-
   final int amount;
   final bool showPlusSign;
+  final bool compact;
+
+  const CoinChip({
+    super.key,
+    required this.amount,
+    this.showPlusSign = false,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final label = showPlusSign && amount > 0 ? '+$amount' : '$amount';
+    final prefix = showPlusSign && amount > 0 ? '+' : '';
+    final label = '$prefix$amount';
+
+    final horizontalPadding = compact ? AppTokens.space8 : AppTokens.space12;
+    final verticalPadding = compact ? AppTokens.space4 : AppTokens.space8;
+    final iconSize = compact ? AppTokens.space16 : AppTokens.space18;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppTokens.space8,
-        AppTokens.space4,
-        AppTokens.space12,
-        AppTokens.space4,
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
       ),
       decoration: BoxDecoration(
         color: colors.tintButter,
@@ -33,27 +41,24 @@ class CoinChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // colors.reward is fill only — never used as text color.
           Container(
-            width: AppTokens.space24,
-            height: AppTokens.space24,
+            width: iconSize,
+            height: iconSize,
             decoration: BoxDecoration(
               color: colors.reward,
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.star_outline_rounded,
-              size: AppTokens.space16,
+              Icons.star_rounded,
+              size: iconSize - AppTokens.space4,
               color: colors.onReward,
             ),
           ),
-          const SizedBox(width: AppTokens.space8),
+          const SizedBox(width: AppTokens.space4),
           Text(
             label,
-            style: textTheme.labelMedium?.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
+            style: (compact ? textTheme.labelSmall : textTheme.labelMedium)
+                ?.copyWith(color: colors.textPrimary),
           ),
         ],
       ),

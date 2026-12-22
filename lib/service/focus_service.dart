@@ -15,7 +15,9 @@ class FocusService {
     required WalletService walletService,
     required ShopService shopService,
     List<FocusSession>? initialSessions,
+    // ignore: prefer_initializing_formals
   }) : _walletService = walletService,
+       // ignore: prefer_initializing_formals
        _shopService = shopService,
        // Makes a private, editable copy of the initial list so outside changes won't affect this service
        _sessions = List<FocusSession>.from(initialSessions ?? const []);

@@ -21,9 +21,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
   assets:
     - assets/mascots/
+    - assets/themes/
+    - assets/sounds/
 
   fonts:
     - family: Nunito
