@@ -4,6 +4,7 @@ import 'package:task_stella/service/focus_service.dart';
 import 'package:task_stella/service/shop_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
+import 'package:task_stella/ui/screens/home/home_screen.dart';
 import 'package:task_stella/ui/screens/planner/planner_tasks_screen.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
@@ -63,10 +64,9 @@ class _AppShellState extends State<AppShell> {
   // Swap placeholder widgets for real screens as each phase is finished.
   Widget _buildTabBody() {
     return switch (_currentIndex) {
-      0 => const _TabPlaceholder(
-        icon: Icons.home_outlined,
-        title: 'Home',
-        subtitle: 'Your daily overview is coming in Phase 6.',
+      0 => HomeScreen(
+        walletService: widget.walletService,
+        onOpenFocus: () => _selectTab(2),
       ),
       1 => PlannerTasksScreen(
         taskService: widget.taskService,
@@ -88,10 +88,9 @@ class _AppShellState extends State<AppShell> {
         title: 'Profile',
         subtitle: 'Coming soon',
       ),
-      _ => const _TabPlaceholder(
-        icon: Icons.home_outlined,
-        title: 'Home',
-        subtitle: 'Your daily overview is coming in Phase 6.',
+      _ => HomeScreen(
+        walletService: widget.walletService,
+        onOpenFocus: () => _selectTab(2),
       ),
     };
   }

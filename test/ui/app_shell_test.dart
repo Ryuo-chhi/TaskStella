@@ -6,6 +6,7 @@ import 'package:task_stella/service/shop_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
 import 'package:task_stella/ui/screens/app_shell.dart';
+import 'package:task_stella/ui/screens/home/home_screen.dart';
 import 'package:task_stella/ui/screens/planner/planner_tasks_screen.dart';
 import 'package:task_stella/ui/theme/app_theme.dart';
 import 'package:task_stella/ui/widgets/bottom_nav_bar.dart';
@@ -45,11 +46,34 @@ void main() {
     await tester.pumpWidget(_buildTestShell());
 
     expect(_currentTabIndex(tester), 0);
-    expect(
-      find.text('Your daily overview is coming in Phase 6.'),
-      findsOneWidget,
-    );
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
   });
+
+  testWidgets(
+    'Home Start focus switches to Focus tab and static See all stays on Home',
+    (tester) async {
+      await tester.pumpWidget(_buildTestShell());
+
+      // Static "See all" buttons do not navigate away from Home.
+      await tester.ensureVisible(find.text('See all').first);
+      await tester.tap(find.text('See all').first);
+      await tester.pumpAndSettle();
+      expect(_currentTabIndex(tester), 0);
+
+      await tester.ensureVisible(find.text('See all').last);
+      await tester.tap(find.text('See all').last);
+      await tester.pumpAndSettle();
+      expect(_currentTabIndex(tester), 0);
+
+      // Start focus switches to Focus tab (index 2).
+      await tester.ensureVisible(find.text('Start focus'));
+      await tester.tap(find.text('Start focus'));
+      await tester.pumpAndSettle();
+      expect(_currentTabIndex(tester), 2);
+      expect(find.text('Focus timer mode is coming soon.'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'switches tabs across all 5 destinations and shows Coming soon on Profile',
@@ -70,8 +94,13 @@ void main() {
       expect(_currentTabIndex(tester), 2);
       expect(find.text('Focus timer mode is coming soon.'), findsOneWidget);
 
-      // Tap Shop (index 3).
-      await tester.tap(find.text('Shop'));
+      // Tap Shop (index 3) in BottomNavBar.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomNavBar),
+          matching: find.text('Shop'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 3);
       expect(find.text('Reward Shop is coming soon.'), findsOneWidget);
@@ -86,10 +115,8 @@ void main() {
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 0);
-      expect(
-        find.text('Your daily overview is coming in Phase 6.'),
-        findsOneWidget,
-      );
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Ready to focus?'), findsOneWidget);
     },
   );
 
@@ -111,9 +138,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // Tap through each tab to ensure no layout overflow on narrow screens.
+    // Tap through each tab in BottomNavBar to ensure no layout overflow on narrow screens.
     for (final label in ['Planner', 'Focus', 'Shop', 'Profile', 'Home']) {
-      await tester.tap(find.text(label));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomNavBar),
+          matching: find.text(label),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
