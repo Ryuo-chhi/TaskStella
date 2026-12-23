@@ -4,8 +4,10 @@ import 'package:task_stella/service/focus_service.dart';
 import 'package:task_stella/service/shop_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
+import 'package:task_stella/ui/screens/focus/focus_setup_screen.dart';
 import 'package:task_stella/ui/screens/home/home_screen.dart';
 import 'package:task_stella/ui/screens/planner/planner_tasks_screen.dart';
+import 'package:task_stella/ui/screens/shop/shop_screen.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
 import 'package:task_stella/ui/widgets/bottom_nav_bar.dart';
@@ -23,6 +25,7 @@ class AppShell extends StatefulWidget {
     required this.focusService,
     required this.taskService,
     required this.assignmentService,
+    this.onThemeChanged,
     this.initialIndex = 0,
   }) : assert(
          initialIndex >= 0 && initialIndex < _tabCount,
@@ -36,6 +39,7 @@ class AppShell extends StatefulWidget {
   final FocusService focusService;
   final TaskService taskService;
   final AssignmentService assignmentService;
+  final VoidCallback? onThemeChanged;
   final int initialIndex;
 
   @override
@@ -73,15 +77,19 @@ class _AppShellState extends State<AppShell> {
         assignmentService: widget.assignmentService,
         walletService: widget.walletService,
       ),
-      2 => const _TabPlaceholder(
-        icon: Icons.timer_outlined,
-        title: 'Focus',
-        subtitle: 'Focus timer mode is coming soon.',
+      2 => FocusSetupScreen(
+        focusService: widget.focusService,
+        shopService: widget.shopService,
+        walletService: widget.walletService,
+        taskService: widget.taskService,
+        assignmentService: widget.assignmentService,
+        onSelectTab: _selectTab,
       ),
-      3 => const _TabPlaceholder(
-        icon: Icons.shopping_bag_outlined,
-        title: 'Shop',
-        subtitle: 'Reward Shop is coming soon.',
+      3 => ShopScreen(
+        shopService: widget.shopService,
+        walletService: widget.walletService,
+        onThemeChanged: widget.onThemeChanged,
+        onSelectTab: _selectTab,
       ),
       4 => const _TabPlaceholder(
         icon: Icons.person_outline,
