@@ -45,15 +45,6 @@ class _MyCollectionScreenState extends State<MyCollectionScreen> {
     _selectedType = widget.initialType;
   }
 
-  bool _isEquipped(ShopItem item) {
-    final inventory = widget.shopService.inventory;
-    return switch (item.type) {
-      ShopItemType.sound => inventory.equippedSoundId == item.id,
-      ShopItemType.theme => inventory.equippedThemeId == item.id,
-      ShopItemType.companionAvatar => inventory.equippedAvatarId == item.id,
-    };
-  }
-
   String _nameForId(String id) {
     for (final item in widget.shopService.catalog) {
       if (item.id == id) return item.name;
@@ -164,7 +155,9 @@ class _MyCollectionScreenState extends State<MyCollectionScreen> {
                           return ShopItemCard(
                             item: item,
                             isOwned: true,
-                            isEquipped: _isEquipped(item),
+                            isEquipped: widget.shopService.isEquipped(
+                              itemId: item.id,
+                            ),
                             onTap: () => _equipItem(item),
                           );
                         },

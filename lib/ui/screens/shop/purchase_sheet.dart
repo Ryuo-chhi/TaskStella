@@ -58,14 +58,7 @@ class PurchaseSheet extends StatelessWidget {
 
   bool get _isOwned => shopService.isOwned(itemId: item.id);
 
-  bool get _isEquipped {
-    final inventory = shopService.inventory;
-    return switch (item.type) {
-      ShopItemType.theme => inventory.equippedThemeId == item.id,
-      ShopItemType.sound => inventory.equippedSoundId == item.id,
-      ShopItemType.companionAvatar => inventory.equippedAvatarId == item.id,
-    };
-  }
+  bool get _isEquipped => shopService.isEquipped(itemId: item.id);
 
   String get _categoryLabel => switch (item.type) {
     ShopItemType.sound => 'Sound',
