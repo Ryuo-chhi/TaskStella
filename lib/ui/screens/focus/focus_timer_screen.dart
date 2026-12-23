@@ -9,8 +9,9 @@ import 'package:task_stella/service/wallet_service.dart';
 import 'package:task_stella/ui/screens/focus/session_complete_screen.dart';
 import 'package:task_stella/ui/theme/app_colors.dart';
 import 'package:task_stella/ui/theme/app_tokens.dart';
+import 'package:task_stella/ui/widgets/confirm_dialog.dart';
+import 'package:task_stella/ui/widgets/destructive_text_button.dart';
 import 'package:task_stella/ui/widgets/mascot_view.dart';
-import 'package:task_stella/ui/widgets/primary_button.dart';
 import 'package:task_stella/ui/widgets/progress_ring.dart';
 import 'package:task_stella/ui/widgets/secondary_button.dart';
 import 'package:task_stella/ui/widgets/sound_chip.dart';
@@ -149,50 +150,12 @@ class _FocusTimerScreenState extends State<FocusTimerScreen> {
   }
 
   Future<void> _confirmCancelSession() async {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    final shouldCancel = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Cancel now?'),
-          content: const Text(
-            "If you quit now, you won't claim the full reward.",
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(
-            AppTokens.space24,
-            0,
-            AppTokens.space24,
-            AppTokens.space24,
-          ),
-          actions: [
-            PrimaryButton(
-              label: 'Keep focusing',
-              onPressed: () => Navigator.pop(dialogContext, false),
-            ),
-            const SizedBox(height: AppTokens.space8),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                icon: Icon(
-                  Icons.delete_outline_rounded,
-                  size: AppTokens.space18,
-                  color: colors.alert,
-                ),
-                label: Text(
-                  'Cancel session',
-                  style: textTheme.labelLarge?.copyWith(color: colors.alert),
-                ),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.fromHeight(AppTokens.minTouchTarget),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    final shouldCancel = await ConfirmDialog.show(
+      context,
+      title: 'Cancel now?',
+      message: "If you quit now, you won't claim the full reward.",
+      confirmLabel: 'Cancel session',
+      cancelLabel: 'Keep focusing',
     );
 
     if (shouldCancel != true || !mounted) return;
@@ -391,25 +354,10 @@ class _FocusTimerScreenState extends State<FocusTimerScreen> {
                     const SizedBox(height: AppTokens.space8),
 
                     // Cancel session destructive text button.
-                    TextButton.icon(
+                    DestructiveTextButton(
+                      label: 'Cancel session',
+                      icon: Icons.delete_outline_rounded,
                       onPressed: _confirmCancelSession,
-                      icon: Icon(
-                        Icons.delete_outline_rounded,
-                        size: AppTokens.space18,
-                        color: colors.alert,
-                      ),
-                      label: Text(
-                        'Cancel session',
-                        style: textTheme.labelLarge?.copyWith(
-                          color: colors.alert,
-                        ),
-                      ),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(
-                          AppTokens.minTouchTarget,
-                          AppTokens.minTouchTarget,
-                        ),
-                      ),
                     ),
                     const SizedBox(height: AppTokens.space16),
                   ],
