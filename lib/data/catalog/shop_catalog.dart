@@ -40,15 +40,20 @@ List<ShopItem> buildShopCatalog() {
 
     // --- Backgrounds (Themes) ---
     ThemeItem(
-      name: 'Christmas Snow',
-      price: 120,
-      assetPath: 'assets/themes/christmas_snow.gif',
+      name: 'Cream Meadow',
+      price: 0,
+      assetPath: 'assets/themes/cream_meadow',
+      isStarter: true,
     ),
-
     ThemeItem(
-      name: 'Study Lofi',
+      name: 'Sage Hills',
+      price: 80,
+      assetPath: 'assets/themes/sage_hills',
+    ),
+    ThemeItem(
+      name: 'Moonlit Lavender',
       price: 120,
-      assetPath: 'assets/themes/study_lofi.gif',
+      assetPath: 'assets/themes/moonlit_lavender',
     ),
 
     // --- Mascots ---
