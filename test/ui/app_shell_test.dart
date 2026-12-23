@@ -6,8 +6,10 @@ import 'package:task_stella/service/shop_service.dart';
 import 'package:task_stella/service/task_service.dart';
 import 'package:task_stella/service/wallet_service.dart';
 import 'package:task_stella/ui/screens/app_shell.dart';
+import 'package:task_stella/ui/screens/focus/focus_setup_screen.dart';
 import 'package:task_stella/ui/screens/home/home_screen.dart';
 import 'package:task_stella/ui/screens/planner/planner_tasks_screen.dart';
+import 'package:task_stella/ui/screens/shop/shop_screen.dart';
 import 'package:task_stella/ui/theme/app_theme.dart';
 import 'package:task_stella/ui/widgets/bottom_nav_bar.dart';
 
@@ -71,7 +73,7 @@ void main() {
       await tester.tap(find.text('Start focus'));
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 2);
-      expect(find.text('Focus timer mode is coming soon.'), findsOneWidget);
+      expect(find.byType(FocusSetupScreen), findsOneWidget);
     },
   );
 
@@ -92,7 +94,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.timer_outlined).last);
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 2);
-      expect(find.text('Focus timer mode is coming soon.'), findsOneWidget);
+      expect(find.byType(FocusSetupScreen), findsOneWidget);
 
       // Tap Shop (index 3) in BottomNavBar.
       await tester.tap(
@@ -103,7 +105,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(_currentTabIndex(tester), 3);
-      expect(find.text('Reward Shop is coming soon.'), findsOneWidget);
+      expect(find.byType(ShopScreen), findsOneWidget);
 
       // Tap Profile (index 4).
       await tester.tap(find.text('Profile'));
@@ -124,7 +126,7 @@ void main() {
     await tester.pumpWidget(_buildTestShell(initialIndex: 3));
 
     expect(_currentTabIndex(tester), 3);
-    expect(find.text('Reward Shop is coming soon.'), findsOneWidget);
+    expect(find.byType(ShopScreen), findsOneWidget);
   });
 
   testWidgets('renders cleanly on compact 360x640 viewport without overflow', (

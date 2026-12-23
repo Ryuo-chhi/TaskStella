@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data/catalog/shop_catalog.dart';
 import 'service/assignment_service.dart';
 import 'service/focus_service.dart';
 import 'service/shop_service.dart';
@@ -9,6 +10,7 @@ import 'service/wallet_service.dart';
 import 'ui/screens/app_shell.dart';
 import 'ui/screens/onboarding/onboarding_screen.dart';
 import 'ui/screens/welcome/welcome_screen.dart';
+import 'ui/theme/app_colors.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/theme/app_tokens.dart';
 
@@ -42,11 +44,15 @@ class _MainAppState extends State<MainApp> {
   void initState() {
     super.initState();
     // Order matters: ShopService needs WalletService, and FocusService needs both.
+    final catalog = buildShopCatalog();
     _walletService = WalletService();
     _shopService = ShopService(
       walletService: _walletService,
-      catalog: const [],
+      catalog: catalog,
     );
+    for (final item in catalog.where((i) => i.isStarter)) {
+      _shopService.equip(itemId: item.id);
+    }
     _focusService = FocusService(
       walletService: _walletService,
       shopService: _shopService,
@@ -89,6 +95,18 @@ class _MainAppState extends State<MainApp> {
     });
   }
 
+  String _equippedThemeKey() {
+    final themeId = _shopService.inventory.equippedThemeId;
+    for (final item in _shopService.catalog) {
+      if (item.id == themeId) return item.assetPath;
+    }
+    return AppColors.defaultThemeKey;
+  }
+
+  void _handleThemeChanged() {
+    setState(() {});
+  }
+
   // Pick which screen to display based on the current startup flags.
   Widget _buildCurrentScreen() {
     if (!_welcomeCompleted || !_prefsLoaded) {
@@ -110,6 +128,7 @@ class _MainAppState extends State<MainApp> {
       focusService: _focusService,
       taskService: _taskService,
       assignmentService: _assignmentService,
+      onThemeChanged: _handleThemeChanged,
     );
   }
 
@@ -118,7 +137,7 @@ class _MainAppState extends State<MainApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'TaskStella',
-      theme: AppTheme.light(fontFamily: 'Nunito'),
+      theme: AppTheme.fromThemeKey(_equippedThemeKey(), fontFamily: 'Nunito'),
       // AnimatedSwitcher automatically fades between screens when the key changes.
       home: AnimatedSwitcher(
         duration: AppTokens.durationMotionLong,
