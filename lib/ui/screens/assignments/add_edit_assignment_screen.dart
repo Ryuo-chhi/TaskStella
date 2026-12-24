@@ -12,23 +12,17 @@ import 'package:task_stella/ui/widgets/form_bottom_sheet.dart';
 import 'package:task_stella/ui/widgets/primary_button.dart';
 
 /// Result returned when [AddEditAssignmentScreen] closes.
-///
-/// Gives the caller whether data changed and, on delete, the removed snapshot
-/// and index needed to offer Undo.
 class AddEditAssignmentResult {
   const AddEditAssignmentResult.saved()
     : didChange = true,
-      deletedAssignment = null,
-      deletedIndex = null;
+      wasDeleted = false;
 
-  const AddEditAssignmentResult.deleted(Assignment assignment, {int? index})
+  const AddEditAssignmentResult.deleted()
     : didChange = true,
-      deletedAssignment = assignment,
-      deletedIndex = index;
+      wasDeleted = true;
 
   final bool didChange;
-  final Assignment? deletedAssignment;
-  final int? deletedIndex;
+  final bool wasDeleted;
 }
 
 /// Modal bottom sheet form for creating or editing an [Assignment].
@@ -161,12 +155,6 @@ class _AddEditAssignmentScreenState extends State<AddEditAssignmentScreen> {
       return;
     }
 
-    final assignments = widget.assignmentService.assignments;
-    final deletedIndex = assignments.indexWhere((a) => a.id == assignment.id);
-    final deletedSnapshot = deletedIndex >= 0
-        ? assignments[deletedIndex]
-        : assignment;
-
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Delete this assignment?',
@@ -180,12 +168,7 @@ class _AddEditAssignmentScreenState extends State<AddEditAssignmentScreen> {
       } on ArgumentError {
         // Already removed; still close cleanly.
       }
-      Navigator.of(context).pop(
-        AddEditAssignmentResult.deleted(
-          deletedSnapshot,
-          index: deletedIndex >= 0 ? deletedIndex : null,
-        ),
-      );
+      Navigator.of(context).pop(const AddEditAssignmentResult.deleted());
     }
   }
 

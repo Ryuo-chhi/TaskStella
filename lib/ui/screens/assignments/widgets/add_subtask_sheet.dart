@@ -7,23 +7,6 @@ import 'package:task_stella/ui/widgets/delete_overflow_menu.dart';
 import 'package:task_stella/ui/widgets/form_bottom_sheet.dart';
 import 'package:task_stella/ui/widgets/primary_button.dart';
 
-/// Result returned when [AddSubtaskSheet] closes.
-class AddSubtaskSheetResult {
-  const AddSubtaskSheetResult.saved()
-    : didChange = true,
-      deletedSubtask = null,
-      deletedIndex = null;
-
-  const AddSubtaskSheetResult.deleted(Subtask subtask, {int? index})
-    : didChange = true,
-      deletedSubtask = subtask,
-      deletedIndex = index;
-
-  final bool didChange;
-  final Subtask? deletedSubtask;
-  final int? deletedIndex;
-}
-
 /// Compact modal bottom sheet for adding or editing a [Subtask].
 class AddSubtaskSheet extends StatefulWidget {
   const AddSubtaskSheet({
@@ -92,7 +75,7 @@ class _AddSubtaskSheetState extends State<AddSubtaskSheet> {
       } else {
         widget.assignmentService.addSubtask(widget.assignmentId, trimmed);
       }
-      Navigator.of(context).pop(const AddSubtaskSheetResult.saved());
+      Navigator.of(context).pop(true);
     } on ArgumentError catch (e) {
       final message = e.message;
       setState(() {
@@ -109,26 +92,12 @@ class _AddSubtaskSheetState extends State<AddSubtaskSheet> {
       return;
     }
 
-    int? deletedIndex;
-    Subtask snapshot = subtask;
-    for (final assignment in widget.assignmentService.assignments) {
-      if (assignment.id == widget.assignmentId) {
-        final idx = assignment.subtasks.indexWhere((s) => s.id == subtask.id);
-        if (idx >= 0) {
-          deletedIndex = idx;
-          snapshot = assignment.subtasks[idx];
-        }
-        break;
-      }
-    }
-
     try {
       widget.assignmentService.deleteSubtask(widget.assignmentId, subtask.id);
     } on ArgumentError {
       // Already removed; still close cleanly.
     }
-    Navigator.of(context)
-        .pop(AddSubtaskSheetResult.deleted(snapshot, index: deletedIndex));
+    Navigator.of(context).pop(true);
   }
 
   @override

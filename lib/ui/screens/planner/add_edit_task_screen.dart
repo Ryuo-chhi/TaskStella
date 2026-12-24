@@ -11,23 +11,6 @@ import 'package:task_stella/ui/widgets/delete_overflow_menu.dart';
 import 'package:task_stella/ui/widgets/form_bottom_sheet.dart';
 import 'package:task_stella/ui/widgets/primary_button.dart';
 
-/// Result returned when [AddEditTaskScreen] closes.
-class AddEditTaskResult {
-  const AddEditTaskResult.saved()
-    : didChange = true,
-      deletedTask = null,
-      deletedIndex = null;
-
-  const AddEditTaskResult.deleted(Task task, {int? index})
-    : didChange = true,
-      deletedTask = task,
-      deletedIndex = index;
-
-  final bool didChange;
-  final Task? deletedTask;
-  final int? deletedIndex;
-}
-
 /// Modal bottom sheet form for creating a new [Task] or editing an existing one.
 class AddEditTaskScreen extends StatefulWidget {
   const AddEditTaskScreen({
@@ -103,7 +86,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
           dueDate: _selectedDueDate,
         );
       }
-      Navigator.of(context).pop(const AddEditTaskResult.saved());
+      Navigator.of(context).pop(true);
     } on ArgumentError catch (e) {
       final message = e.message;
       setState(() {
@@ -119,9 +102,6 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
     if (task == null) {
       return;
     }
-    final tasks = widget.taskService.tasks;
-    final deletedIndex = tasks.indexWhere((t) => t.id == task.id);
-    final deletedSnapshot = deletedIndex >= 0 ? tasks[deletedIndex] : task;
 
     final confirmed = await ConfirmDialog.show(
       context,
@@ -136,12 +116,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       } on ArgumentError {
         // Task was already removed; just return to the list.
       }
-      Navigator.of(context).pop(
-        AddEditTaskResult.deleted(
-          deletedSnapshot,
-          index: deletedIndex >= 0 ? deletedIndex : null,
-        ),
-      );
+      Navigator.of(context).pop(true);
     }
   }
 

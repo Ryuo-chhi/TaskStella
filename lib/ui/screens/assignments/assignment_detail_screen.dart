@@ -15,20 +15,6 @@ import 'package:task_stella/ui/widgets/form_bottom_sheet.dart';
 import 'package:task_stella/ui/widgets/primary_button.dart';
 import 'package:task_stella/ui/widgets/section_header.dart';
 
-/// Result returned when [AssignmentDetailScreen] pops back to the list.
-class AssignmentDetailResult {
-  const AssignmentDetailResult.changed()
-    : deletedAssignment = null,
-      deletedIndex = null;
-
-  const AssignmentDetailResult.deleted(Assignment assignment, {int? index})
-    : deletedAssignment = assignment,
-      deletedIndex = index;
-
-  final Assignment? deletedAssignment;
-  final int? deletedIndex;
-}
-
 /// Full detail view for inspecting an [Assignment] and managing its subtasks.
 class AssignmentDetailScreen extends StatefulWidget {
   const AssignmentDetailScreen({
@@ -68,14 +54,8 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     if (!mounted || result == null) {
       return;
     }
-    if (result.deletedAssignment != null) {
-      // Forward the deleted assignment so the list screen can show Undo.
-      Navigator.of(context).pop(
-        AssignmentDetailResult.deleted(
-          result.deletedAssignment!,
-          index: result.deletedIndex,
-        ),
-      );
+    if (result.wasDeleted) {
+      Navigator.of(context).pop();
       return;
     }
     if (result.didChange) {
@@ -84,12 +64,6 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
   }
 
   Future<void> _handleDelete(Assignment assignment) async {
-    final assignments = widget.assignmentService.assignments;
-    final deletedIndex = assignments.indexWhere((a) => a.id == assignment.id);
-    final deletedSnapshot = deletedIndex >= 0
-        ? assignments[deletedIndex]
-        : assignment;
-
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Delete this assignment?',
@@ -103,12 +77,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
       } on ArgumentError {
         // Already removed; still return to the list cleanly.
       }
-      Navigator.of(context).pop(
-        AssignmentDetailResult.deleted(
-          deletedSnapshot,
-          index: deletedIndex >= 0 ? deletedIndex : null,
-        ),
-      );
+      Navigator.of(context).pop();
     }
   }
 
@@ -131,55 +100,19 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
   }
 
   void _handleDeleteSubtask(Assignment assignment, Subtask subtask) {
-    final deletedIndex = assignment.subtasks.indexWhere(
-      (s) => s.id == subtask.id,
-    );
     try {
       widget.assignmentService.deleteSubtask(assignment.id, subtask.id);
     } on ArgumentError {
       return;
     }
     setState(() {});
-    _showUndoDeleteSubtaskSnackBar(
-      assignment.id,
-      subtask,
-      deletedIndex >= 0 ? deletedIndex : null,
-    );
-  }
-
-  void _showUndoDeleteSubtaskSnackBar(
-    String assignmentId,
-    Subtask deleted,
-    int? index,
-  ) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Deleted "${deleted.title}"'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            widget.assignmentService.restoreSubtask(
-              assignmentId,
-              deleted,
-              index: index,
-            );
-            if (mounted) {
-              setState(() {});
-            }
-          },
-        ),
-      ),
-    );
   }
 
   Future<void> _openSubtaskSheet(
     Assignment assignment, {
     Subtask? existingSubtask,
   }) async {
-    final result = await FormBottomSheet.show<AddSubtaskSheetResult>(
+    final didChange = await FormBottomSheet.show<bool>(
       context,
       builder: (_) => AddSubtaskSheet(
         assignmentService: widget.assignmentService,
@@ -187,18 +120,10 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
         existingSubtask: existingSubtask,
       ),
     );
-    if (!mounted || result == null || !result.didChange) {
+    if (!mounted || didChange != true) {
       return;
     }
     setState(() {});
-    final deleted = result.deletedSubtask;
-    if (deleted != null) {
-      _showUndoDeleteSubtaskSnackBar(
-        assignment.id,
-        deleted,
-        result.deletedIndex,
-      );
-    }
   }
 
   Widget _buildTopBar(
@@ -214,9 +139,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
       child: Row(
         children: [
           IconButton(
-            onPressed: () =>
-                Navigator.of(context)
-                    .pop(const AssignmentDetailResult.changed()),
+            onPressed: () => Navigator.of(context).pop(),
             tooltip: 'Back',
             color: colors.textPrimary,
             icon: const Icon(Icons.arrow_back),
@@ -286,9 +209,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: IconButton(
-                onPressed: () =>
-                    Navigator.of(context)
-                        .pop(const AssignmentDetailResult.changed()),
+                onPressed: () => Navigator.of(context).pop(),
                 tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back),
               ),
@@ -325,38 +246,35 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
           children: [
             _buildTopBar(colors, textTheme, assignment),
             Expanded(
-              child: SingleChildScrollView(
+              child: ListView(
                 padding: const EdgeInsets.fromLTRB(
                   AppTokens.screenPadding,
                   AppTokens.space8,
                   AppTokens.screenPadding,
                   AppTokens.space32,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AssignmentSummaryCard(
-                      assignment: assignment,
-                      status: status,
-                    ),
-                    const SizedBox(height: AppTokens.sectionGap),
-                    _buildSubtasksSection(assignment),
-                    const SizedBox(height: AppTokens.sectionGap),
-                    // Keep the Subtasks section and complete button in a stable spot.
-                    if (assignment.isCompleted)
-                      const AssignmentCompletedBanner()
-                    else ...[
-                      if (showAllDoneBanner) ...[
-                        const AllSubtasksDoneBanner(),
-                        const SizedBox(height: AppTokens.space12),
-                      ],
-                      PrimaryButton(
-                        label: 'Mark Assignment Complete',
-                        onPressed: () => _handleComplete(assignment),
-                      ),
+                children: [
+                  AssignmentSummaryCard(
+                    assignment: assignment,
+                    status: status,
+                  ),
+                  const SizedBox(height: AppTokens.sectionGap),
+                  _buildSubtasksSection(assignment),
+                  const SizedBox(height: AppTokens.sectionGap),
+                  // Keep the Subtasks section and complete button in a stable spot.
+                  if (assignment.isCompleted)
+                    const AssignmentCompletedBanner()
+                  else ...[
+                    if (showAllDoneBanner) ...[
+                      const AllSubtasksDoneBanner(),
+                      const SizedBox(height: AppTokens.space12),
                     ],
+                    PrimaryButton(
+                      label: 'Mark Assignment Complete',
+                      onPressed: () => _handleComplete(assignment),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ],

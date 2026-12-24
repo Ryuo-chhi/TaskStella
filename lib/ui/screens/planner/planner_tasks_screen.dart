@@ -84,38 +84,15 @@ class _PlannerTasksScreenState extends State<PlannerTasksScreen> {
   }
 
   Future<void> _openAddEditTask([Task? existingTask]) async {
-    final result = await FormBottomSheet.show<AddEditTaskResult>(
+    final didChange = await FormBottomSheet.show<bool>(
       context,
       builder: (_) => AddEditTaskScreen(
         taskService: widget.taskService,
         existingTask: existingTask,
       ),
     );
-    if (result != null && result.didChange && mounted) {
+    if (didChange == true && mounted) {
       setState(() {});
-      final deletedTask = result.deletedTask;
-      if (deletedTask != null) {
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text('Deleted "${deletedTask.title}"'),
-            action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () {
-                widget.taskService.restoreTask(
-                  deletedTask,
-                  index: result.deletedIndex,
-                );
-                if (mounted) {
-                  setState(() {});
-                }
-              },
-            ),
-          ),
-        );
-      }
     }
   }
 

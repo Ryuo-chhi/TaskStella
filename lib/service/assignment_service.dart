@@ -81,22 +81,6 @@ class AssignmentService {
     _assignments.removeAt(_findIndexById(id));
   }
 
-  /// Restores a previously deleted [assignment] (including its subtasks) at
-  /// [index], or appends it if [index] is omitted.
-  ///
-  /// No-op if an assignment with the same `id` is already in the list.
-  void restoreAssignment(Assignment assignment, {int? index}) {
-    if (_assignments.any((a) => a.id == assignment.id)) {
-      return;
-    }
-    if (index != null) {
-      final clampedIndex = index.clamp(0, _assignments.length);
-      _assignments.insert(clampedIndex, assignment);
-    } else {
-      _assignments.add(assignment);
-    }
-  }
-
   /// Appends a new [TaskStatus.todo] subtask. Trims [title].
   Assignment addSubtask(String assignmentId, String title) {
     final index = _findIndexById(assignmentId);
@@ -187,31 +171,6 @@ class AssignmentService {
     final updated = current.copyWith(subtasks: newSubtasks);
     _assignments[index] = updated;
     return updated;
-  }
-
-  /// Restores a previously deleted [subtask] at [index] (or appends if omitted).
-  ///
-  /// No-op if the assignment is missing or a subtask with the same `id` exists.
-  void restoreSubtask(String assignmentId, Subtask subtask, {int? index}) {
-    final assignmentIndex = _assignments.indexWhere(
-      (a) => a.id == assignmentId,
-    );
-    if (assignmentIndex == -1) {
-      return;
-    }
-
-    final current = _assignments[assignmentIndex];
-    if (current.subtasks.any((s) => s.id == subtask.id)) {
-      return;
-    }
-
-    final newSubtasks = [...current.subtasks];
-    if (index != null) {
-      newSubtasks.insert(index.clamp(0, newSubtasks.length), subtask);
-    } else {
-      newSubtasks.add(subtask);
-    }
-    _assignments[assignmentIndex] = current.copyWith(subtasks: newSubtasks);
   }
 
   /// True if there is at least one subtask and all are done.

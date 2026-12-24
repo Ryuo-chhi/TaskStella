@@ -102,7 +102,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
   }
 
   Future<void> _openDetail(Assignment assignment) async {
-    final result = await Navigator.of(context).push<AssignmentDetailResult>(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => AssignmentDetailScreen(
           assignmentService: widget.assignmentService,
@@ -117,32 +117,6 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
 
     setState(() {});
     widget.onDataChanged?.call();
-
-    final deleted = result?.deletedAssignment;
-    if (deleted != null) {
-      _showUndoDeleteSnackBar(deleted, result?.deletedIndex);
-    }
-  }
-
-  void _showUndoDeleteSnackBar(Assignment deleted, int? index) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Deleted "${deleted.title}"'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            widget.assignmentService.restoreAssignment(deleted, index: index);
-            if (mounted) {
-              setState(() {});
-              widget.onDataChanged?.call();
-            }
-          },
-        ),
-      ),
-    );
   }
 
   Widget _buildEmptyState() {

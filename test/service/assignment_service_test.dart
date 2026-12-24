@@ -141,58 +141,6 @@ void main() {
     });
   });
 
-  group('restoreAssignment', () {
-    test('restores deleted assignment with subtasks at original index', () {
-      final service = AssignmentService();
-      service.createAssignment('First', future);
-      final middle = service.createAssignment(
-        'Middle',
-        future,
-        priority: Priority.high,
-        description: 'Important notes',
-      );
-      service.addSubtask(middle.id, 'Step 1');
-      final stepId = service.assignments[1].subtasks.single.id;
-      service.toggleSubtask(middle.id, stepId);
-      final snapshot = service.assignments[1];
-      service.createAssignment('Last', future);
-
-      service.deleteAssignment(snapshot.id);
-      expect(service.assignments.map((a) => a.title), ['First', 'Last']);
-
-      service.restoreAssignment(snapshot, index: 1);
-      expect(service.assignments.map((a) => a.title), [
-        'First',
-        'Middle',
-        'Last',
-      ]);
-      final restored = service.assignments[1];
-      expect(restored.id, snapshot.id);
-      expect(restored.priority, Priority.high);
-      expect(restored.description, 'Important notes');
-      expect(restored.subtasks.single.status, TaskStatus.inProgress);
-    });
-
-    test('clamps out-of-range index and appends when index is omitted', () {
-      final service = AssignmentService();
-      final a = service.createAssignment('A', future);
-      final b = service.createAssignment('B', future);
-      service.deleteAssignment(a.id);
-      service.deleteAssignment(b.id);
-
-      service.restoreAssignment(a, index: 99);
-      service.restoreAssignment(b);
-      expect(service.assignments.map((x) => x.title), ['A', 'B']);
-    });
-
-    test('is a no-op if an assignment with the same id already exists', () {
-      final service = AssignmentService();
-      final a = service.createAssignment('A', future);
-      service.restoreAssignment(a, index: 0);
-      expect(service.assignments, hasLength(1));
-    });
-  });
-
   group('addSubtask', () {
     test('adds subtask as todo', () {
       final service = AssignmentService();
@@ -256,7 +204,7 @@ void main() {
     });
   });
 
-  group('updateSubtask, deleteSubtask & restoreSubtask', () {
+  group('updateSubtask & deleteSubtask', () {
     test('updateSubtask trims title and preserves id and status', () {
       final service = AssignmentService();
       final a = service.createAssignment('HW', future);
@@ -303,33 +251,6 @@ void main() {
       expect(service.statusOf(updated, now), AssignmentStatus.upcoming);
       expect(() => service.deleteSubtask(a.id, 'nope'), throwsArgumentError);
     });
-
-    test(
-      'restoreSubtask restores at original index and ignores duplicates',
-      () {
-        final service = AssignmentService();
-        final a = service.createAssignment('HW', future);
-        service.addSubtask(a.id, 'One');
-        final two = service.addSubtask(a.id, 'Two').subtasks[1];
-        service.addSubtask(a.id, 'Three');
-
-        service.deleteSubtask(a.id, two.id);
-        expect(service.assignments.single.subtasks.map((s) => s.title), [
-          'One',
-          'Three',
-        ]);
-
-        service.restoreSubtask(a.id, two, index: 1);
-        expect(service.assignments.single.subtasks.map((s) => s.title), [
-          'One',
-          'Two',
-          'Three',
-        ]);
-
-        service.restoreSubtask(a.id, two, index: 0);
-        expect(service.assignments.single.subtasks, hasLength(3));
-      },
-    );
   });
 
   group('allSubtasksDone', () {
