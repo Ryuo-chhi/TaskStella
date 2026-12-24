@@ -31,6 +31,16 @@ class ShopService {
     return item.isStarter || _inventory.isOwned(itemId);
   }
 
+  bool isEquipped({required String itemId}) {
+    final item = _findItemOrNull(itemId: itemId);
+    if (item == null) return false;
+    return switch (item.type) {
+      ShopItemType.theme => _inventory.equippedThemeId == itemId,
+      ShopItemType.sound => _inventory.equippedSoundId == itemId,
+      ShopItemType.companionAvatar => _inventory.equippedAvatarId == itemId,
+    };
+  }
+
   void purchase({required String itemId, DateTime? purchasedTime}) {
     final item = _findItem(itemId: itemId);
     if (isOwned(itemId: itemId)) {

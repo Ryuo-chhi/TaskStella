@@ -50,6 +50,30 @@ void main() {
       expect(() => service.updateTask('nope', title: 'X'), throwsArgumentError);
       expect(() => service.updateTask(t.id, title: '  '), throwsArgumentError);
     });
+
+    test('clears dueDate when clearDueDate is true', () {
+      final service = TaskService();
+      final start = DateTime(2026, 5, 1);
+      final due = DateTime(2026, 5, 2);
+      final t = service.createTask('A', startDate: start, dueDate: due);
+      final u = service.updateTask(t.id, clearDueDate: true);
+      expect(u.dueDate, isNull);
+      expect(u.startDate, start);
+      expect(service.tasks.first.dueDate, isNull);
+      expect(service.tasks.first.startDate, start);
+    });
+
+    test('clears startDate when clearStartDate is true', () {
+      final service = TaskService();
+      final start = DateTime(2026, 5, 1);
+      final due = DateTime(2026, 5, 2);
+      final t = service.createTask('A', startDate: start, dueDate: due);
+      final u = service.updateTask(t.id, clearStartDate: true);
+      expect(u.startDate, isNull);
+      expect(u.dueDate, due);
+      expect(service.tasks.first.startDate, isNull);
+      expect(service.tasks.first.dueDate, due);
+    });
   });
 
   group('deleteTask', () {

@@ -157,4 +157,23 @@ void main() {
       expect(shopService.isOwned(itemId: 'unknown-id'), isFalse);
     });
   });
+
+  group('ShopService.isEquipped', () {
+    test('returns true only for the currently equipped item in its slot', () {
+      expect(shopService.isEquipped(itemId: defaultTheme.id), isFalse);
+
+      shopService.equip(itemId: defaultTheme.id);
+      expect(shopService.isEquipped(itemId: defaultTheme.id), isTrue);
+      expect(shopService.isEquipped(itemId: khmerNewYearTheme.id), isFalse);
+
+      shopService.purchase(itemId: khmerNewYearTheme.id);
+      shopService.equip(itemId: khmerNewYearTheme.id);
+      expect(shopService.isEquipped(itemId: defaultTheme.id), isFalse);
+      expect(shopService.isEquipped(itemId: khmerNewYearTheme.id), isTrue);
+    });
+
+    test('returns false for unknown item ID without throwing', () {
+      expect(shopService.isEquipped(itemId: 'unknown-id'), isFalse);
+    });
+  });
 }

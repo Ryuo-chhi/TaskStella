@@ -2,6 +2,7 @@ import 'package:task_stella/model/assignment_status.dart';
 import 'package:task_stella/model/plan_item.dart';
 import 'package:task_stella/model/priority.dart';
 import 'package:task_stella/model/subtask.dart';
+import 'package:task_stella/model/task_status.dart';
 import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
@@ -91,7 +92,8 @@ class Assignment extends PlanItem {
       return AssignmentStatus.overdue;
     }
 
-    if (status == AssignmentStatus.inProgress || progressRatio > 0) {
+    if (status == AssignmentStatus.inProgress ||
+        subtasks.any((s) => s.status != TaskStatus.todo)) {
       return AssignmentStatus.inProgress;
     }
 
